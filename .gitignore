@@ -1,6 +1,9 @@
 # Env files
 *.local
 
+# Supabase CLI metadata
+/supabase/.temp/
+
 # Logs
 logs
 *.log
