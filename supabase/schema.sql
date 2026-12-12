@@ -26,7 +26,10 @@ create unique index if not exists allowed_items_name_lower_uniq on allowed_items
 create table if not exists stock_entries (
   id uuid primary key default gen_random_uuid(),
   item_id uuid not null references items(id) on delete cascade,
-  quantity double precision not null check (quantity > 0),
+  -- >= 0, not > 0: a fully consumed/removed batch is soft-deleted with its
+  -- quantity zeroed (see cook_meal/remove_stock), so uncook_meal adding the
+  -- consumed amount back restores exactly what was taken, no more.
+  quantity double precision not null check (quantity >= 0),
   unit text not null,
   expiry_date date,
   cost numeric(10, 2) check (cost >= 0),
@@ -47,6 +50,16 @@ alter table stock_entries add constraint stock_entries_cost_check check (cost >=
 alter table stock_entries add column if not exists consumed_at timestamptz;
 alter table stock_entries add column if not exists deleted_at timestamptz;
 alter table stock_entries add column if not exists deleted_why text;
+
+-- Existing databases have the old quantity > 0 check; relax it so fully
+-- consumed/removed batches can be zeroed, then zero any soft-deleted rows
+-- left over from before that was done (their quantity still holds the
+-- pre-soft-delete remainder, which uncook_meal would otherwise hand back
+-- on top of the consumed amount, doubling the batch).
+alter table stock_entries drop constraint if exists stock_entries_quantity_check;
+alter table stock_entries add constraint stock_entries_quantity_check check (quantity >= 0);
+update stock_entries set quantity = 0
+where (consumed_at is not null or deleted_at is not null) and quantity <> 0;
 
 create index if not exists stock_entries_active_idx on stock_entries (consumed_at)
   where consumed_at is null and deleted_at is null;
@@ -388,7 +401,10 @@ begin
       values
         (p_meal_id, e.id, a.item_id, a.unit, take, e.expiry_date, e.cost, e.added_at);
       if take >= e.quantity then
-        update stock_entries set consumed_at = now() where id = e.id;
+        -- Zero the quantity as well as soft-deleting: uncook_meal restores by
+        -- adding the consumed amount back, so leaving the pre-cook quantity
+        -- in place would double the batch on uncook.
+        update stock_entries set quantity = 0, consumed_at = now() where id = e.id;
       else
         update stock_entries set quantity = quantity - take where id = e.id;
       end if;
@@ -414,6 +430,16 @@ as $$
 declare
   c record;
 begin
+  -- Guard first, mirroring cook_meal: flip cooked true -> false up front so
+  -- a racing double-call blocks on this row's lock, then matches zero rows
+  -- and returns without restoring stock a second time. Doing this last (as
+  -- before) let concurrent uncooks both restore, and a cook racing an
+  -- uncook could end with the meal uncooked but stock already deducted.
+  update meals set cooked = false where id = p_meal_id and cooked = true;
+  if not found then
+    return;
+  end if;
+
   for c in
     select
       m.stock_entry_id,
@@ -445,7 +471,6 @@ begin
   end loop;
 
   delete from meal_consumption where meal_id = p_meal_id;
-  update meals set cooked = false where id = p_meal_id and cooked = true;
 end;
 $$;
 
@@ -587,8 +612,11 @@ begin
   end if;
 
   if p_qty >= v_quantity then
+    -- Zero the quantity too: if this batch was partly consumed by a cooked
+    -- meal, uncook_meal adds the consumed amount back onto this row, and
+    -- leaving the removed remainder in place would resurrect it.
     update stock_entries
-    set deleted_at = now(), deleted_why = 'removed'
+    set quantity = 0, deleted_at = now(), deleted_why = 'removed'
     where id = p_stock_entry_id;
   else
     update stock_entries set quantity = quantity - p_qty where id = p_stock_entry_id;
