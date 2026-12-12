@@ -73,7 +73,9 @@ The notification feature needs the `send-meal-push` Edge Function and VAPID keys
 
 ## Deployment
 
-Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run build` → GitHub Pages. The build requires `base: '/groceryplanner/'` in [`vite.config.ts`](vite.config.ts) for the Pages subpath — don't remove it.
+Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run build` → GitHub Pages.
+
+The app is gated by a 6-digit PIN. The PIN itself is never in source: set it as the `APP_PIN` GitHub Actions secret (repo Settings → Secrets and variables → Actions) and the workflow hashes it at build time, injecting only the hash. For local dev, generate a hash with `echo -n 123456 | node scripts/hash-pin.mjs` (use your real PIN) and put it in `.env.local` as `VITE_APP_PIN_HASH`. Changing the secret and redeploying changes the PIN and re-locks every device; it cannot be changed in the app UI. Note this is a client-side deterrent only — Supabase RLS policies are permissive, so the publishable key still reaches the data via the API. The build requires `base: '/groceryplanner/'` in [`vite.config.ts`](vite.config.ts) for the Pages subpath — don't remove it.
 
 ## PWA notes
 

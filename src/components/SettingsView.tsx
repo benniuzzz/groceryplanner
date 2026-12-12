@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import { useAppData } from '../hooks/useAppData'
-import { btnIconDanger, btnPrimary, enterStagger, inputCls } from './ui'
+import { btnIconDanger, btnPrimary, btnSecondary, enterStagger, inputCls } from './ui'
+import { lock } from '../lib/pin'
 import { DailyNotificationSection } from './DailyNotificationSection'
 import { StorageCleanupSection } from './StorageCleanupSection'
 import { InfoTooltip } from './InfoTooltip'
@@ -344,6 +345,17 @@ export function SettingsView() {
       <DailyNotificationSection />
 
       <StorageCleanupSection />
+
+      <section className="animate-fade-up" style={{ animationDelay: '200ms' }}>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">PIN lock</h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Lock this device so the PIN is required again on next open. The PIN
+          itself is set outside the app and cannot be changed here.
+        </p>
+        <button type="button" className={`${btnSecondary} mt-3`} onClick={lock}>
+          Lock now
+        </button>
+      </section>
     </div>
   )
 }

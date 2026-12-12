@@ -9,14 +9,17 @@ import { PlannerView } from './components/PlannerView'
 import { RecipesView } from './components/RecipesView'
 import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
+import { PinGate } from './components/PinGate'
 import type { Tab } from './components/nav'
 
 export default function App() {
   if (!isSupabaseConfigured) return <SetupScreen />
   return (
-    <AppDataProvider>
-      <Shell />
-    </AppDataProvider>
+    <PinGate>
+      <AppDataProvider>
+        <Shell />
+      </AppDataProvider>
+    </PinGate>
   )
 }
 
