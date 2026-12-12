@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AllowedItem } from '../lib/types'
 import { fmtQty } from '../lib/utils'
@@ -26,12 +26,22 @@ export function BuyWishlistModal({
   const [expiry, setExpiry] = useState('')
   const [cost, setCost] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const confirmingRef = useRef(false)
 
   const confirm = async () => {
+    if (confirmingRef.current) return
+    confirmingRef.current = true
+    setConfirming(true)
     setError(null)
-    const err = await onConfirm({ bought, expiry, cost })
-    if (err) setError(err)
-    else onClose()
+    try {
+      const err = await onConfirm({ bought, expiry, cost })
+      if (err) setError(err)
+      else onClose()
+    } finally {
+      confirmingRef.current = false
+      setConfirming(false)
+    }
   }
 
   return createPortal(
@@ -110,8 +120,12 @@ export function BuyWishlistModal({
           <button className={btnSecondary} onClick={onClose}>
             Cancel
           </button>
-          <button className={btnPrimary} onClick={() => void confirm()}>
-            Mark as bought
+          <button
+            className={btnPrimary}
+            disabled={confirming}
+            onClick={() => void confirm()}
+          >
+            {confirming ? 'Saving…' : 'Mark as bought'}
           </button>
         </div>
       </div>

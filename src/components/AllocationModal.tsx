@@ -46,6 +46,8 @@ export function AllocationModal({
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [savedFlash, setSavedFlash] = useState(false)
+  const [savingRecipe, setSavingRecipe] = useState(false)
+  const savingRecipeRef = useRef(false)
   const [timeDraft, setTimeDraft] = useState(meal.meal_time ?? '')
   const [peopleDraft, setPeopleDraft] = useState(
     meal.people != null ? String(meal.people) : '',
@@ -157,9 +159,14 @@ export function AllocationModal({
   }
 
   const snapshotToRecipe = async () => {
+    if (savingRecipeRef.current) return
+    savingRecipeRef.current = true
+    setSavingRecipe(true)
     const ok = await run(async () => {
       await api.saveMealToRecipe(meal)
     })
+    savingRecipeRef.current = false
+    setSavingRecipe(false)
     if (ok) {
       setSavedFlash(true)
       window.setTimeout(() => setSavedFlash(false), 2500)
@@ -259,7 +266,8 @@ export function AllocationModal({
                   }
                 />
                 <button
-                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-slate-100 hover:text-emerald-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                  disabled={savingRecipe}
                   onClick={() => void snapshotToRecipe()}
                   title="Save to Recipes (reusable, without time and headcount)"
                   aria-label="Save to Recipes"

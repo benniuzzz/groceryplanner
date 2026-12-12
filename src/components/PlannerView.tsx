@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import * as api from '../lib/api'
 import { computeInventory, sortByExpiryThenName } from '../lib/inventory'
 import { fmtQty } from '../lib/utils'
@@ -37,6 +37,8 @@ export function PlannerView() {
     slot: MealSlot
   } | null>(null)
   const [pickedUpMealId, setPickedUpMealId] = useState<string | null>(null)
+  const [addingMeal, setAddingMeal] = useState(false)
+  const addingMealRef = useRef(false)
 
   const today = (new Date().getDay() + 6) % 7
 
@@ -78,9 +80,14 @@ export function PlannerView() {
   }
 
   const addMeal = async (day: number, slot: MealSlot) => {
+    if (addingMealRef.current) return
     const name = newMealName.trim()
     if (!name) return
+    addingMealRef.current = true
+    setAddingMeal(true)
     const ok = await run(() => api.createMeal(name, day, slot))
+    addingMealRef.current = false
+    setAddingMeal(false)
     if (ok) {
       setAddingCell(null)
       clearNewMealFields()
@@ -364,7 +371,8 @@ export function PlannerView() {
                           />
                           <div className="flex gap-1">
                             <button
-                              className="flex-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                              className="flex-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                              disabled={addingMeal}
                               onClick={() => {
                                 if (isPickUpTarget) return
                                 void addMeal(day, slot)

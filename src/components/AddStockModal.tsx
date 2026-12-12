@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '../lib/api'
 import { useAppData } from '../hooks/useAppData'
@@ -19,6 +19,8 @@ export function AddStockModal({
   const [expiry, setExpiry] = useState('')
   const [cost, setCost] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const addingRef = useRef(false)
 
   const options = useMemo(
     () => [...allowedItems].sort((a, b) => a.name.localeCompare(b.name)),
@@ -29,12 +31,15 @@ export function AddStockModal({
     allowedItems.find((i) => i.id === id)?.unit ?? ''
 
   const add = async () => {
+    if (addingRef.current) return
     const item = allowedItems.find((i) => i.id === itemId)
     const q = Number(quantity)
     if (!item || !(q > 0)) {
       setMessage('Choose an item and enter a quantity above 0.')
       return
     }
+    addingRef.current = true
+    setAdding(true)
     const ok = await run(() =>
       api.addGroceries([
         {
@@ -46,6 +51,8 @@ export function AddStockModal({
         },
       ]),
     )
+    addingRef.current = false
+    setAdding(false)
     if (ok) {
       setItemId('')
       setQuantity('')
@@ -150,8 +157,12 @@ export function AddStockModal({
             </div>
 
             <div className="mt-4 flex justify-end">
-              <button className={btnPrimary} onClick={() => void add()}>
-                Add
+              <button
+                className={btnPrimary}
+                disabled={adding}
+                onClick={() => void add()}
+              >
+                {adding ? 'Adding…' : 'Add'}
               </button>
             </div>
             {message && (

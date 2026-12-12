@@ -17,7 +17,9 @@ function parse(value: string | null): TimeParts {
   if (!Number.isFinite(h24)) return { hour: '', minute: '', period: '' }
   return {
     hour: String(h24 % 12 || 12),
-    minute: mStr && MINUTES.includes(mStr) ? mStr : '',
+    // Keep non-quarter minutes (e.g. 18:20 from the DB) instead of
+    // blanking them; the select renders an extra option for them below.
+    minute: mStr ? mStr.padStart(2, '0') : '',
     period: h24 >= 12 ? 'PM' : 'AM',
   }
 }
@@ -50,8 +52,14 @@ export function TimePicker({
 
   const set = (next: Partial<TimeParts>) => {
     const merged = { ...draft, ...next }
-    const composed = compose(merged)
     setDraft(merged)
+    const composed = compose(merged)
+    const cleared = !merged.hour && !merged.minute && !merged.period
+    // A partial edit (some fields set, some blank) stays local: emitting
+    // null here would immediately overwrite a saved time in callers that
+    // persist on change, so abandoning the edit would delete the time.
+    // Only a complete time, or clearing every field, is emitted.
+    if (composed === null && !cleared) return
     lastEmitted.current = composed
     onChange(composed)
   }
@@ -80,6 +88,9 @@ export function TimePicker({
         onChange={(e) => set({ minute: e.target.value })}
       >
         <option value="">--</option>
+        {draft.minute && !MINUTES.includes(draft.minute) && (
+          <option value={draft.minute}>{draft.minute}</option>
+        )}
         {MINUTES.map((m) => (
           <option key={m} value={m}>
             {m}
