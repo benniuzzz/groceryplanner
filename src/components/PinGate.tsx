@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { isPinConfigured, isUnlocked, markUnlocked, recordFailure, verifyPin } from '../lib/pin'
+import { isPinConfigured, isUnlocked, recordFailure, verifyPin } from '../lib/pin'
 
 const PIN_LENGTH = 6
 
 export function PinGate({ children }: { children: ReactNode }) {
-  const [unlocked, setUnlocked] = useState(isUnlocked)
+  const [unlocked, setUnlocked] = useState<boolean | null>(null)
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [waitUntil, setWaitUntil] = useState(0)
@@ -13,6 +13,10 @@ export function PinGate({ children }: { children: ReactNode }) {
   const checking = useRef(false)
 
   const waitSeconds = Math.max(0, Math.ceil((waitUntil - now) / 1000))
+
+  useEffect(() => {
+    void isUnlocked().then(setUnlocked)
+  }, [])
 
   useEffect(() => {
     if (waitUntil <= Date.now()) return
@@ -34,6 +38,9 @@ export function PinGate({ children }: { children: ReactNode }) {
     )
   }
 
+  if (unlocked === null) {
+    return <div className="min-h-screen bg-slate-50 dark:bg-slate-950" />
+  }
   if (unlocked) return <>{children}</>
 
   const submit = async (value: string) => {
@@ -41,7 +48,6 @@ export function PinGate({ children }: { children: ReactNode }) {
     checking.current = true
     try {
       if (await verifyPin(value)) {
-        markUnlocked()
         setUnlocked(true)
       } else {
         const wait = recordFailure()
