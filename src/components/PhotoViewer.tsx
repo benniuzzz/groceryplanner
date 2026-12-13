@@ -239,14 +239,14 @@ export default function PhotoViewer({ src, alt, onClose }: PhotoViewerProps) {
         type="button"
         onClick={onClose}
         aria-label="Close photo viewer"
-        className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 rounded-full bg-black/60 p-2 text-white shadow-lg ring-1 ring-white/40 backdrop-blur-sm hover:bg-black/80"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
         </svg>
       </button>
-      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-white">
+      <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/60 px-3 py-2 text-white shadow-lg ring-1 ring-white/40 backdrop-blur-sm">
         <button
           type="button"
           aria-label="Zoom out"
