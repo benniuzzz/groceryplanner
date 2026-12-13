@@ -376,8 +376,7 @@ function InventorySection({
                   onClick={() => toggle(key)}
                 >
                   <td>
-                    <button className="flex items-center gap-2 text-left font-semibold xl:gap-3" aria-expanded={isOpen}>
-                      <IngredientImage name={row.name} className="size-7 max-[360px]:hidden sm:size-9" />
+                    <button className="text-left font-semibold" aria-expanded={isOpen}>
                       {row.name}
                     </button>
                   </td>

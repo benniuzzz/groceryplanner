@@ -33,7 +33,7 @@ function initialTab(): Tab {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>(initialTab)
-  const [showToday, setShowToday] = useState(tab === 'planner')
+  const [showToday, setShowToday] = useState(true)
   const { loading, error } = useAppData()
 
   useEffect(() => {
