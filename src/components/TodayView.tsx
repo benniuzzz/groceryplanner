@@ -80,7 +80,7 @@ export function TodayView({
 
   return (
     <div
-      className="animate-fade-up mt-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      className="animate-fade-up mt-4 rounded-xl border border-line bg-page p-4"
       style={{ animationDelay: '60ms' }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -135,7 +135,7 @@ export function TodayView({
         {SLOTS.map((slot, i) => (
           <div
             key={slot}
-            className="animate-fade-up rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+            className="animate-fade-up rounded-lg border border-line bg-soft/50 p-3"
             style={{ animationDelay: `${120 + i * 60}ms` }}
           >
             <div
