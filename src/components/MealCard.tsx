@@ -139,12 +139,12 @@ export function MealCard({
         if (!editing) e.preventDefault()
       }}
       onClick={onSelect}
-      className={`relative cursor-pointer rounded-lg border p-1 text-left text-sm transition-colors select-none [-webkit-touch-callout:none] ${
+      className={`relative cursor-pointer rounded-lg border p-2 text-left text-sm shadow-sm transition-colors select-none [-webkit-touch-callout:none] ${
         meal.cooked
-          ? 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
+          ? 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
           : selected
             ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40'
-            : 'border-transparent hover:border-line hover:bg-page'
+            : 'border-line bg-page hover:border-accent/50'
       } ${dragging ? 'opacity-50' : ''} ${
         pickedUp
           ? 'z-10 ring-2 ring-emerald-500 shadow-lg dark:ring-emerald-400'

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Plus, CalendarCheck } from 'lucide-react'
 import { SectionHeading } from './nav'
 import * as api from '../lib/api'
@@ -43,6 +43,8 @@ export function PlannerView({ showToday, onToggleToday }: {
   } | null>(null)
   const [pickedUpMealId, setPickedUpMealId] = useState<string | null>(null)
   const [addingMeal, setAddingMeal] = useState(false)
+  const weekScrollerRef = useRef<HTMLDivElement>(null)
+  const [visibleDay, setVisibleDay] = useState(0)
   const addingMealRef = useRef(false)
 
   const today = (new Date().getDay() + 6) % 7
@@ -79,6 +81,15 @@ export function PlannerView({ showToday, onToggleToday }: {
   const canCook = (mealId: string) => wishlistCount(mealId) === 0
 
   const todayMeals = meals.filter((m) => m.day === today)
+
+  useEffect(() => {
+    const el = weekScrollerRef.current
+    if (!el) return
+    const dayHead = el.querySelector<HTMLElement>(`[data-day="${today}"]`)
+    if (dayHead) el.scrollLeft = dayHead.offsetLeft - 46
+    setVisibleDay(today)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const clearNewMealFields = () => {
     setNewMealName('')
@@ -129,6 +140,153 @@ export function PlannerView({ showToday, onToggleToday }: {
       ),
     )
     if (ok) setSelectedMealId(null)
+  }
+
+  const renderCell = (day: number, slot: MealSlot) => {
+    const name = weekdays[day]
+            const cellMeals = meals.filter(
+              (m) => m.day === day && m.slot === slot,
+            )
+            const isAdding =
+              addingCell?.day === day && addingCell.slot === slot
+            const isDragOver =
+              dragOverCell?.day === day && dragOverCell?.slot === slot
+            const isPickUpTarget = pickedUpMealId !== null
+            return (
+              <div
+                key={`${slot}-${day}`}
+                className={`min-w-0 content-center border-b border-r border-line p-2.5 ${day === today ? 'bg-tint/50' : ''} ${isDragOver ? 'bg-tint outline-2 -outline-offset-2 outline-accent' : ''}`}
+                onClick={() => {
+                  if (!isPickUpTarget) return
+                  const mealId = pickedUpMealId
+                  setPickedUpMealId(null)
+                  void moveMeal(mealId, day, slot)
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (!isDragOver) setDragOverCell({ day, slot })
+                }}
+                onDragLeave={(e) => {
+                  if (e.currentTarget.contains(e.relatedTarget as Node | null))
+                    return
+                  setDragOverCell(null)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  const mealId =
+                    e.dataTransfer.getData('text/plain') || draggingMealId
+                  setDragOverCell(null)
+                  setDraggingMealId(null)
+                  if (mealId) void moveMeal(mealId, day, slot)
+                }}
+              >
+                <div className="min-w-0 space-y-1">
+                  {cellMeals.map((meal) => (
+                    <MealCard
+                      key={meal.id}
+                      meal={meal}
+                      allocationCount={allocationCount(meal.id)}
+                      wishlistCount={wishlistCount(meal.id)}
+                      untrackedCount={untrackedCount(meal.id)}
+                      canCook={canCook(meal.id)}
+                      selected={meal.id === selectedMealId}
+                      dragging={draggingMealId === meal.id}
+                      pickedUp={pickedUpMealId === meal.id}
+                      pickUpActive={pickedUpMealId !== null}
+                      onSelect={() => {
+                        if (pickedUpMealId === meal.id) {
+                          setPickedUpMealId(null)
+                          return
+                        }
+                        if (pickedUpMealId) return
+                        setSelectedMealId(meal.id)
+                      }}
+                      onPickUp={() => setPickedUpMealId(meal.id)}
+                      onDragStart={() => setDraggingMealId(meal.id)}
+                      onDragEnd={() => {
+                        setDraggingMealId(null)
+                        setDragOverCell(null)
+                      }}
+                      onToggleCook={() =>
+                        run(() =>
+                          meal.cooked
+                            ? api.markUncooked(meal.id)
+                            : api.markCooked(meal.id),
+                        )
+                      }
+                      onDelete={() => {
+                        if (confirm(`Delete meal "${meal.name}"?`)) {
+                          if (selectedMealId === meal.id)
+                            setSelectedMealId(null)
+                          void run(() =>
+                            api.deleteMeal(meal.id, meal.photo_path),
+                          )
+                        }
+                      }}
+                      onRename={(name) =>
+                        run(() => api.updateMeal(meal.id, { name }))
+                      }
+                    />
+                  ))}
+                  {isAdding ? (
+                    <div className="space-y-1.5">
+                      <input
+                        autoFocus
+                        className={`${inputCls} w-full px-2 py-1.5`}
+                        placeholder="Meal name"
+                        value={newMealName}
+                        onClick={(e) => {
+                          if (isPickUpTarget) e.stopPropagation()
+                        }}
+                        onChange={(e) => setNewMealName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void addMeal(day, slot)
+                          if (e.key === 'Escape') {
+                            setAddingCell(null)
+                            clearNewMealFields()
+                          }
+                        }}
+                      />
+                      <div className="flex gap-1">
+                        <button
+                          className="flex-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                          disabled={addingMeal}
+                          onClick={() => {
+                            if (isPickUpTarget) return
+                            void addMeal(day, slot)
+                          }}
+                        >
+                          Add
+                        </button>
+                        <button
+                          className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                          onClick={() => {
+                            if (isPickUpTarget) return
+                            setAddingCell(null)
+                            clearNewMealFields()
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="flex w-full items-center gap-1.5 rounded-lg px-1 py-1.5 text-[13px] font-semibold text-accent hover:bg-accent/10"
+                      aria-label={`Add meal for ${name} ${SLOT_LABELS[slot]}`}
+                      onClick={() => {
+                        if (isPickUpTarget) return
+                        setChoosingCell({ day, slot })
+                        clearNewMealFields()
+                      }}
+                    >
+                      <Plus size={16} /> Add meal
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
   }
 
   return (
@@ -233,168 +391,61 @@ export function PlannerView({ showToday, onToggleToday }: {
             </div>
           </div>
           <div className="overflow-hidden rounded-2xl border border-line">
-            <div className="hidden grid-cols-[120px_repeat(3,minmax(0,1fr))] bg-soft text-sm font-semibold text-muted md:grid">
-              <div className="p-4">Day</div>
-              {SLOTS.map((slot) => (
-                <div key={slot} className="p-4">{SLOT_LABELS[slot]}</div>
+            <div
+              ref={weekScrollerRef}
+              className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-x-visible"
+              style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain' }}
+              onScroll={(e) => {
+                const el = e.currentTarget
+                const first = el.querySelector<HTMLElement>('[data-day="0"]')
+                const second = el.querySelector<HTMLElement>('[data-day="1"]')
+                if (!first || !second) return
+                const colW = second.offsetLeft - first.offsetLeft
+                if (colW > 0)
+                  setVisibleDay(Math.max(0, Math.min(6, Math.round(el.scrollLeft / colW))))
+              }}
+            >
+              <div className="grid w-max grid-cols-[46px_repeat(7,238px)] md:w-full md:grid-cols-[56px_repeat(7,minmax(0,1fr))]">
+                <div className="sticky left-0 z-10 grid place-items-center border-b border-r border-line bg-soft text-muted">
+                  <span className="md:hidden">↔</span>
+                </div>
+                {weekdays.map((name, day) => (
+                  <div
+                    key={name}
+                    data-day={day}
+                    className={`flex items-baseline gap-2 border-b border-r border-line px-3 py-3 [scroll-snap-align:start] [scroll-margin-left:46px] ${day === today ? 'bg-tint' : 'bg-soft'}`}
+                  >
+                    <span className={`text-sm font-semibold ${day === today ? 'text-accent' : ''}`}>
+                      {name}
+                    </span>
+                    {day === today && (
+                      <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white dark:text-slate-900">
+                        TODAY
+                      </span>
+                    )}
+                  </div>
+                ))}
+                {SLOTS.map((slot) => [
+                  <div
+                    key={`label-${slot}`}
+                    className="sticky left-0 z-10 flex items-center justify-center border-b border-r border-line bg-soft"
+                  >
+                    <span className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase [writing-mode:vertical-rl] [transform:rotate(180deg)]">
+                      {SLOT_LABELS[slot]}
+                    </span>
+                  </div>,
+                  ...weekdays.map((_, day) => renderCell(day, slot)),
+                ])}
+              </div>
+            </div>
+            <div className="flex items-center justify-center gap-1.5 py-2.5 md:hidden">
+              {weekdays.map((name, day) => (
+                <span
+                  key={name}
+                  className={`h-1.5 rounded-full transition-all ${day === visibleDay ? 'w-4 bg-accent' : 'w-1.5 bg-line'}`}
+                />
               ))}
             </div>
-            {weekdays.map((name, day) => (
-              <div
-                key={name}
-                className={`border-line md:grid md:grid-cols-[120px_repeat(3,minmax(0,1fr))] md:border-t ${day === today ? 'bg-tint' : ''}`}
-              >
-                <h3 className={`flex items-center px-4 py-3 text-sm font-semibold ${day === today ? 'text-accent' : 'max-md:bg-soft'}`}>
-                  {name}
-                </h3>
-                {SLOTS.map((slot) => {
-                  const cellMeals = meals.filter(
-                    (m) => m.day === day && m.slot === slot,
-                  )
-                  const isAdding =
-                    addingCell?.day === day && addingCell.slot === slot
-                  const isDragOver =
-                    dragOverCell?.day === day && dragOverCell?.slot === slot
-                  const isPickUpTarget = pickedUpMealId !== null
-                  return (
-                    <div
-                      key={`${slot}-${day}`}
-                      className={`min-w-0 content-center p-3 max-md:grid max-md:grid-cols-[min(23%,90px)_minmax(0,1fr)] max-md:items-center max-md:gap-2 max-md:border-t max-md:border-line md:min-h-20 ${isDragOver ? 'bg-tint outline-2 -outline-offset-2 outline-accent' : ''}`}
-                      onClick={() => {
-                        if (!isPickUpTarget) return
-                        const mealId = pickedUpMealId
-                        setPickedUpMealId(null)
-                        void moveMeal(mealId, day, slot)
-                      }}
-                      onDragOver={(e) => {
-                        e.preventDefault()
-                        e.dataTransfer.dropEffect = 'move'
-                        if (!isDragOver) setDragOverCell({ day, slot })
-                      }}
-                      onDragLeave={(e) => {
-                        if (e.currentTarget.contains(e.relatedTarget as Node | null))
-                          return
-                        setDragOverCell(null)
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault()
-                        const mealId =
-                          e.dataTransfer.getData('text/plain') || draggingMealId
-                        setDragOverCell(null)
-                        setDraggingMealId(null)
-                        if (mealId) void moveMeal(mealId, day, slot)
-                      }}
-                    >
-                      <span className="text-xs font-medium text-muted md:hidden">{SLOT_LABELS[slot]}</span>
-                      <div className="min-w-0 space-y-1">
-                        {cellMeals.map((meal) => (
-                          <MealCard
-                            key={meal.id}
-                            meal={meal}
-                            allocationCount={allocationCount(meal.id)}
-                            wishlistCount={wishlistCount(meal.id)}
-                            untrackedCount={untrackedCount(meal.id)}
-                            canCook={canCook(meal.id)}
-                            selected={meal.id === selectedMealId}
-                            dragging={draggingMealId === meal.id}
-                            pickedUp={pickedUpMealId === meal.id}
-                            pickUpActive={pickedUpMealId !== null}
-                            onSelect={() => {
-                              if (pickedUpMealId === meal.id) {
-                                setPickedUpMealId(null)
-                                return
-                              }
-                              if (pickedUpMealId) return
-                              setSelectedMealId(meal.id)
-                            }}
-                            onPickUp={() => setPickedUpMealId(meal.id)}
-                            onDragStart={() => setDraggingMealId(meal.id)}
-                            onDragEnd={() => {
-                              setDraggingMealId(null)
-                              setDragOverCell(null)
-                            }}
-                            onToggleCook={() =>
-                              run(() =>
-                                meal.cooked
-                                  ? api.markUncooked(meal.id)
-                                  : api.markCooked(meal.id),
-                              )
-                            }
-                            onDelete={() => {
-                              if (confirm(`Delete meal "${meal.name}"?`)) {
-                                if (selectedMealId === meal.id)
-                                  setSelectedMealId(null)
-                                void run(() =>
-                                  api.deleteMeal(meal.id, meal.photo_path),
-                                )
-                              }
-                            }}
-                            onRename={(name) =>
-                              run(() => api.updateMeal(meal.id, { name }))
-                            }
-                          />
-                        ))}
-                        {isAdding ? (
-                          <div className="space-y-1.5">
-                            <input
-                              autoFocus
-                              className={`${inputCls} w-full px-2 py-1.5`}
-                              placeholder="Meal name"
-                              value={newMealName}
-                              onClick={(e) => {
-                                if (isPickUpTarget) e.stopPropagation()
-                              }}
-                              onChange={(e) => setNewMealName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') void addMeal(day, slot)
-                                if (e.key === 'Escape') {
-                                  setAddingCell(null)
-                                  clearNewMealFields()
-                                }
-                              }}
-                            />
-                            <div className="flex gap-1">
-                              <button
-                                className="flex-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                                disabled={addingMeal}
-                                onClick={() => {
-                                  if (isPickUpTarget) return
-                                  void addMeal(day, slot)
-                                }}
-                              >
-                                Add
-                              </button>
-                              <button
-                                className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-                                onClick={() => {
-                                  if (isPickUpTarget) return
-                                  setAddingCell(null)
-                                  clearNewMealFields()
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
-                            className="flex w-full items-center gap-1.5 rounded-lg px-1 py-1.5 text-[13px] font-semibold text-accent hover:bg-accent/10"
-                            aria-label={`Add meal for ${name} ${SLOT_LABELS[slot]}`}
-                            onClick={() => {
-                              if (isPickUpTarget) return
-                              setChoosingCell({ day, slot })
-                              clearNewMealFields()
-                            }}
-                          >
-                            <Plus size={16} /> Add meal
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
           </div>
         </div>
       </section>
