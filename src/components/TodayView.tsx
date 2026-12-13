@@ -87,7 +87,7 @@ export function TodayView({
         <div className="flex items-center gap-2">
           <span className="h-4 w-1 rounded-full bg-emerald-600" />
           <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Today</h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">{dateLabel}</span>
+          <span className="text-xs text-muted">{dateLabel}</span>
         </div>
         <div className="group relative">
           <button
@@ -125,7 +125,7 @@ export function TodayView({
               </svg>
             )}
           </button>
-          <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-normal text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
+          <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs font-normal text-page opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
             {copied ? 'Copied!' : "Copy today's meals"}
           </span>
         </div>
@@ -145,14 +145,14 @@ export function TodayView({
             </div>
             <div className="mt-2 space-y-2">
               {slotMeals(slot).length === 0 && (
-                <p className="text-sm text-slate-400 dark:text-slate-500">No meal planned</p>
+                <p className="text-sm text-muted">No meal planned</p>
               )}
               {slotMeals(slot).map((meal) => (
                 <div
                   key={meal.id}
                   className={`rounded-lg border p-2 text-sm ${
                     meal.cooked
-                      ? 'border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800'
+                      ? 'border-line bg-soft'
                       : SLOT_ACCENTS[slot].card
                   }`}
                 >
@@ -160,20 +160,20 @@ export function TodayView({
                     <span
                       className={`font-medium ${
                         meal.cooked
-                          ? 'text-slate-400 line-through dark:text-slate-500'
+                          ? 'text-muted line-through'
                           : SLOT_ACCENTS[slot].dish
                       }`}
                     >
                       {meal.name}
                     </span>
                     {meal.cooked && (
-                      <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                      <span className="rounded-full bg-tint px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
                         Cooked
                       </span>
                     )}
                   </div>
                   {mealDetailsLabel(meal) && (
-                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 text-xs text-muted">
                       {mealDetailsLabel(meal)}
                     </div>
                   )}
@@ -194,7 +194,7 @@ export function TodayView({
                       <img
                         src={mealPhotoUrl(meal.photo_path)}
                         alt={`Recipe photo for ${meal.name}`}
-                        className="h-24 w-full rounded-md border border-slate-200 object-cover dark:border-slate-700"
+                        className="h-24 w-full rounded-md border border-line object-cover"
                       />
                     </button>
                   )}
@@ -209,22 +209,22 @@ export function TodayView({
                     </a>
                   )}
                   {meal.remarks && (
-                    <p className="mt-1 text-xs italic text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs italic text-muted">
                       {meal.remarks}
                     </p>
                   )}
                   <ul className="mt-1 space-y-0.5">
                     {mealIngredients(allocations, wishlist, untracked, meal.id).map((ig) => (
-                      <li key={ig.key} className="text-slate-600 dark:text-slate-300">
+                      <li key={ig.key} className="text-ink/80">
                         {ig.name}
-                        <span className="text-slate-400 dark:text-slate-500">
+                        <span className="text-muted">
                           {' '}
                           &middot; {fmtQty(ig.quantity)} {ig.unit}
                         </span>
                       </li>
                     ))}
                     {mealIngredients(allocations, wishlist, untracked, meal.id).length === 0 && (
-                      <li className="text-xs text-slate-400 dark:text-slate-500">
+                      <li className="text-xs text-muted">
                         No ingredients allocated
                       </li>
                     )}
