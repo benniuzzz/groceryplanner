@@ -27,14 +27,14 @@ const SLOT_ACCENTS: Record<
     dish: 'text-emerald-900 dark:text-emerald-200',
   },
   lunch: {
-    pill: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-    card: 'border-amber-200 bg-amber-50/40 dark:border-amber-900 dark:bg-amber-950/40',
-    dish: 'text-amber-900 dark:text-amber-200',
+    pill: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
+    card: 'border-teal-200 bg-teal-50/40 dark:border-teal-900 dark:bg-teal-950/40',
+    dish: 'text-teal-900 dark:text-teal-200',
   },
   dinner: {
-    pill: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
-    card: 'border-sky-200 bg-sky-50/40 dark:border-sky-900 dark:bg-sky-950/40',
-    dish: 'text-sky-900 dark:text-sky-200',
+    pill: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+    card: 'border-green-200 bg-green-50/40 dark:border-green-900 dark:bg-green-950/40',
+    dish: 'text-green-900 dark:text-green-200',
   },
 }
 
