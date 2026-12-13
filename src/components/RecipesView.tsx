@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import * as api from '../lib/api'
 import { useAppData } from '../hooks/useAppData'
-import { InfoTooltip } from './InfoTooltip'
+import { Search } from 'lucide-react'
+import { IngredientImage } from './IngredientImage'
 import PhotoViewer from './PhotoViewer'
 import { RecipeModal } from './RecipeModal'
 import { btnPrimary, enterStagger, inputCls } from './ui'
@@ -53,14 +54,12 @@ export function RecipesView() {
     <div className="flex flex-col gap-6">
       <section>
         <div className="animate-fade-up flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            Recipes
-            <InfoTooltip text="Saved meals you can reuse: plan one into any planner slot and its ingredients are filled in automatically. Recipes stay here until you delete them." />
-          </h2>
-          <div className="ml-auto flex items-center gap-2">
+          <h2 className="page-title">Recipes</h2>
+          <div className="relative ml-auto flex items-center">
+            <Search size={17} className="pointer-events-none absolute left-3 text-muted" />
             <input
               type="search"
-              className={`${inputCls} w-44 px-2.5 py-1.5 text-sm sm:w-60`}
+              className={`${inputCls} w-[48vw] max-w-64 py-2 pl-9 text-sm sm:w-64`}
               placeholder="Search recipes…"
               aria-label="Search recipes"
               value={query}
@@ -90,7 +89,7 @@ export function RecipesView() {
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((recipe, i) => {
             const names = ingNames(recipe.id)
             const preview = names.slice(0, 3).join(' · ')
@@ -98,14 +97,14 @@ export function RecipesView() {
               <div
                 key={recipe.id}
                 onClick={() => setSelectedRecipeId(recipe.id)}
-                className={`animate-fade-up min-w-0 cursor-pointer rounded-xl border bg-white p-3 shadow-sm transition-colors hover:border-emerald-400 dark:bg-slate-900 ${
+                className={`animate-fade-up min-w-0 cursor-pointer content-center rounded-2xl border p-5 shadow-xs transition-colors hover:border-accent ${
                   recipe.id === selectedRecipeId
                     ? 'border-emerald-500 dark:border-emerald-500'
-                    : 'border-slate-200 dark:border-slate-800'
+                    : 'border-line'
                 }`}
                 style={enterStagger(i, 30, 10)}
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-center gap-4">
                   {recipe.photo_path ? (
                     <button
                       type="button"
@@ -127,6 +126,8 @@ export function RecipesView() {
                         className="h-14 w-14 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
                       />
                     </button>
+                  ) : names.length > 0 ? (
+                    <IngredientImage name={names[0]} className="size-14" />
                   ) : (
                     <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
@@ -136,7 +137,7 @@ export function RecipesView() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-slate-800 dark:text-slate-100">
+                    <div className="truncate font-semibold text-ink">
                       {recipe.name}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">

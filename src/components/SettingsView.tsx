@@ -179,11 +179,11 @@ export function SettingsView() {
         : 'Save changes'
 
   return (
-    <div className="space-y-10">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/90 lg:-mx-8 lg:px-8">
+    <div className="settings-view space-y-10">
+      <div className="sticky top-[var(--bar-height)] z-10 border-b border-line bg-page py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="page-title">
               Settings
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">

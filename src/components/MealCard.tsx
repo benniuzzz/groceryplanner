@@ -3,6 +3,7 @@ import type { DragEvent, MouseEvent, PointerEvent } from 'react'
 import type { Meal } from '../lib/types'
 import { mealDetailsLabel } from '../lib/utils'
 import { inputCls } from './ui'
+import { mealPhotoUrl } from '../lib/api'
 
 export function MealCard({
   meal,
@@ -138,12 +139,12 @@ export function MealCard({
         if (!editing) e.preventDefault()
       }}
       onClick={onSelect}
-      className={`relative cursor-pointer rounded-lg border p-2 text-left text-sm transition-colors select-none [-webkit-touch-callout:none] ${
+      className={`relative cursor-pointer rounded-lg border p-1 text-left text-sm transition-colors select-none [-webkit-touch-callout:none] ${
         meal.cooked
           ? 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
           : selected
             ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40'
-            : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-emerald-700'
+            : 'border-transparent hover:border-line hover:bg-page'
       } ${dragging ? 'opacity-50' : ''} ${
         pickedUp
           ? 'z-10 ring-2 ring-emerald-500 shadow-lg dark:ring-emerald-400'
@@ -164,11 +165,20 @@ export function MealCard({
         />
       ) : (
         <div className="flex items-center gap-1">
-          <div className={`min-w-0 truncate font-medium ${meal.cooked ? 'line-through' : 'text-slate-800 dark:text-slate-100'}`}>
+          {meal.photo_path && (
+            <img
+              src={mealPhotoUrl(meal.photo_path)}
+              loading="lazy"
+              draggable={false}
+              alt=""
+              className="mr-1 size-9 shrink-0 rounded-lg object-cover"
+            />
+          )}
+          <div className={`min-w-0 truncate font-semibold ${meal.cooked ? 'line-through' : 'text-slate-800 dark:text-slate-100'}`}>
             {meal.name}
           </div>
           <button
-            className="ml-auto shrink-0 text-xs text-slate-300 hover:text-emerald-600 dark:text-slate-600 dark:hover:text-emerald-400"
+            className="ml-auto shrink-0 text-xs text-muted hover:text-accent"
             onClick={(e) => {
               e.stopPropagation()
               startRename()
@@ -179,7 +189,7 @@ export function MealCard({
           </button>
         </div>
       )}
-      {(details || meal.recipe_url || meal.photo_path || meal.remarks) && (
+      {(details || meal.recipe_url || meal.remarks) && (
         <div
           className={`mt-0.5 flex items-center gap-1.5 text-[11px] ${
             meal.cooked ? '' : 'text-slate-400 dark:text-slate-500'
@@ -201,15 +211,6 @@ export function MealCard({
               </svg>
             </a>
           )}
-          {meal.photo_path && (
-            <span title="Has recipe photo" className="shrink-0">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <path d="M21 15l-5-5L5 21" />
-              </svg>
-            </span>
-          )}
           {meal.remarks && (
             <span title={meal.remarks} className="shrink-0">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3" aria-hidden="true">
@@ -222,8 +223,8 @@ export function MealCard({
           )}
         </div>
       )}
-      <div className="mt-1 flex items-center justify-between gap-1">
-        <span className="flex items-center gap-1.5">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+        <span className="flex flex-wrap items-center gap-1.5">
           {wishlistCount > 0 && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">
               {wishlistCount} to buy
@@ -240,13 +241,13 @@ export function MealCard({
             </span>
           )}
         </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           <button
             className={
               meal.cooked
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : canCook
-                  ? 'text-slate-300 hover:text-emerald-600 dark:text-slate-600 dark:hover:text-emerald-400'
+                  ? 'text-muted hover:text-accent'
                   : 'text-slate-200 dark:text-slate-700'
             }
             onClick={(e) => {
@@ -274,7 +275,7 @@ export function MealCard({
             </svg>
           </button>
           <button
-            className="text-xs text-slate-300 hover:text-red-600 dark:text-slate-600 dark:hover:text-red-400"
+            className="text-xs text-muted hover:text-red-600 dark:hover:text-red-400"
             onClick={(e) => {
               e.stopPropagation()
               onDelete()

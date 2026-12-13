@@ -15,6 +15,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
+      injectManifest: { globPatterns: ['**/*.{js,css,html,woff2,jpg}'] },
       includeAssets: ['favicon.ico', 'favicon.svg', 'icons.svg', '*.png'],
       manifest: {
         id: '/groceryplanner/',
@@ -26,7 +27,7 @@ export default defineConfig({
         display: 'standalone',
         start_url: '.',
         scope: '.',
-        theme_color: '#16a34a',
+        theme_color: '#daeae3',
         background_color: '#ffffff',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

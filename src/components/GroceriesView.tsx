@@ -9,8 +9,10 @@ import { ExpiryBadge } from './ExpiryBadge'
 import { AddStockModal } from './AddStockModal'
 import { AddToListModal } from './AddToListModal'
 import { BuyWishlistModal } from './BuyWishlistModal'
-import { InfoTooltip } from './InfoTooltip'
-import { btnIconDanger, btnPrimary, enterStagger, inputCls } from './ui'
+import { ArrowUpDown, Check, ChevronDown, History, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { IngredientImage } from './IngredientImage'
+import { SectionHeading } from './nav'
+import { btnIconDanger, enterStagger, inputCls } from './ui'
 
 interface WishlistGroup {
   item: AllowedItem
@@ -118,12 +120,9 @@ export function GroceriesView({
   }
 
   return (
-    <div className="space-y-8">
-      <section className="animate-fade-up">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          Groceries
-          <InfoTooltip text="Your meals' to-buy list, current stock, and purchase history in one place — buying from the list lands straight in inventory." />
-        </h2>
+    <div className="space-y-5 lg:space-y-6">
+      <section>
+        <SectionHeading title="Groceries" />
         {message && (
           <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
             {message}
@@ -131,21 +130,23 @@ export function GroceriesView({
         )}
       </section>
 
-      <ToBuyListSection
-        groups={wishlistGroups}
-        mealById={mealById}
-        onBuy={buyWishlist}
-        onRemove={removeFromList}
-        onOpenSettings={onOpenSettings}
-      />
+      <div className="grid items-start gap-5 min-[960px]:grid-cols-[minmax(0,0.86fr)_minmax(0,1.27fr)] lg:gap-6">
+        <ToBuyListSection
+          groups={wishlistGroups}
+          mealById={mealById}
+          onBuy={buyWishlist}
+          onRemove={removeFromList}
+          onOpenSettings={onOpenSettings}
+        />
 
-      <InventorySection
-        entries={entries}
-        allocations={allocations}
-        meals={meals}
-        run={run}
-        onOpenSettings={onOpenSettings}
-      />
+        <InventorySection
+          entries={entries}
+          allocations={allocations}
+          meals={meals}
+          run={run}
+          onOpenSettings={onOpenSettings}
+        />
+      </div>
 
       <PurchaseHistorySection purchases={purchases} run={run} />
     </div>
@@ -175,50 +176,40 @@ function ToBuyListSection({
     : null
 
   return (
-    <section className="animate-fade-up" style={{ animationDelay: '70ms' }}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100">
-            To-Buy List
-            <InfoTooltip text="Groceries you still need — from planned meals or added directly. Once bought, they're added to inventory and reserved for their meal so it can be cooked." />
-          </h3>
-        </div>
-        <button
-          type="button"
-          className="rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950 dark:hover:text-emerald-400"
-          title="Add an item to the to-buy list"
-          onClick={() => setShowAdd(true)}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-            <path d="M12 5v14" />
-            <path d="M5 12h14" />
-          </svg>
+    <section className="grocery-panel">
+      <div className="panel-heading">
+        <h3>
+          <ShoppingCart /> To-Buy List
+          <span className="item-count">{groups.length}</span>
+        </h3>
+        <button className="panel-button bg-[#086a50] text-white hover:bg-emerald-800" onClick={() => setShowAdd(true)}>
+          <Plus /> Add item
         </button>
       </div>
 
       {groups.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
-          Nothing to buy yet. Add items from a meal in the <em>Meal Planner</em>{' '}
-          or with the + button above.
+        <p className="border-t border-line px-5 py-7 text-center text-sm text-muted">
+          Nothing to buy yet. Add items here or from the Meal Planner.
         </p>
       ) : (
-        <div className="mt-3 space-y-2">
+        <div className="px-3 sm:px-4 xl:px-[22px]">
           {groups.map((group, i) => (
             <div
               key={group.item.id}
-              className="animate-fade-up flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-900 dark:bg-amber-950/30"
+              className="animate-fade-in flex min-h-[72px] items-center gap-2 border-t border-line py-3 sm:gap-3 lg:min-h-[87px] xl:gap-4"
               style={enterStagger(i, 40, 8)}
             >
-              <div className="min-w-0 flex-1">
-                <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
+              <IngredientImage name={group.item.name} className="size-9 sm:size-11 xl:size-12" />
+              <div className="min-w-0 flex-1 wrap-anywhere">
+                <span className="text-sm font-semibold sm:text-[15px]">
                   {group.item.name}
                 </span>
-                <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                <div className="mt-0.5 text-xs text-muted sm:text-[13px]">
                   {fmtQty(group.total)} {group.item.unit}
                   {group.mealIds.size > 0 && (
                     <>
                       {' '}
-                      &middot; for{' '}
+                      &middot;{' '}
                       {[...group.mealIds]
                         .map((id) => mealById.get(id) ?? 'Unknown')
                         .join(', ')}
@@ -226,7 +217,7 @@ function ToBuyListSection({
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
                 {group.rows.some((r) => r.mealId === null) && (
                   <button
                     type="button"
@@ -252,10 +243,10 @@ function ToBuyListSection({
                   </button>
                 )}
                 <button
-                  className={btnPrimary}
+                  className="panel-button border border-accent/25 text-accent hover:bg-tint max-sm:px-2 max-sm:text-xs"
                   onClick={() => setOpenItemId(group.item.id)}
                 >
-                  I bought this
+                  <Check className="max-sm:hidden" /> I bought this
                 </button>
               </div>
             </div>
@@ -296,7 +287,7 @@ function InventorySection({
   run: (fn: () => Promise<void>) => Promise<boolean>
   onOpenSettings: () => void
 }) {
-  const [sortKey, setSortKey] = useState<SortKey>('name')
+  const [sortKey, setSortKey] = useState<SortKey>('expiry')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [removeQty, setRemoveQty] = useState<Record<string, string>>({})
   const [removeErr, setRemoveErr] = useState<Record<string, string>>({})
@@ -329,80 +320,48 @@ function InventorySection({
   }
 
   return (
-    <section className="animate-fade-up" style={{ animationDelay: '140ms' }}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100">
-            Inventory
-            <InfoTooltip text="Everything in stock, gathered from your shopping trips." />
-          </h3>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950 dark:hover:text-emerald-400"
-            title="Add items to inventory"
-            onClick={() => setShowAdd(true)}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-              <path d="M12 5v14" />
-              <path d="M5 12h14" />
-            </svg>
+    <section className="grocery-panel">
+      <div className="panel-heading">
+        <h3>
+          <Package /> Inventory
+          <span className="item-count">{rows.length}</span>
+        </h3>
+        <div className="flex items-center gap-2">
+          <label className="relative grid size-9 place-items-center rounded-lg border border-line text-muted hover:bg-soft focus-within:ring-2 focus-within:ring-accent" title={`Sort by ${sortKey}`}>
+            <ArrowUpDown size={17} />
+            <select
+              aria-label="Sort inventory"
+              className="absolute inset-0 w-full opacity-0"
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as SortKey)}
+            >
+              <option value="name">Sort by name</option>
+              <option value="leftover">Sort by leftover</option>
+              <option value="expiry">Sort by expiry</option>
+            </select>
+          </label>
+          <button className="panel-button border border-line text-accent hover:bg-tint" onClick={() => setShowAdd(true)}>
+            <Plus /> Add stock
           </button>
-          <button
-            type="button"
-            className={btnIconDanger}
-            title="Clear all inventory"
-            onClick={() => {
-              if (
-                confirm(
-                  'Clear all inventory? This permanently deletes your entire stock.',
-                )
-              ) {
-                void run(() => api.clearInventory())
-              }
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-              <path d="M3 6h18" />
-              <path d="M19 6l-1.5 14.1A2 2 0 0 1 15.5 22h-7a2 2 0 0 1-2-1.9L5 6" />
-              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-              <path d="M10 11v6" />
-              <path d="M14 11v6" />
-            </svg>
-          </button>
-          <select
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
-            value={sortKey}
-            onChange={(e) => setSortKey(e.target.value as SortKey)}
-          >
-            <option value="name">Sort: Name</option>
-            <option value="leftover">Sort: Leftover</option>
-            <option value="expiry">Sort: Expiry</option>
-          </select>
         </div>
       </div>
 
-      <div
-        className="animate-fade-in mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-        style={{ animationDelay: '180ms' }}
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <div className="overflow-x-auto">
+        <table className="inventory-table">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              <th className="px-4 py-3 font-medium">Item</th>
-              <th className="px-4 py-3 font-medium">In stock</th>
-              <th className="px-4 py-3 font-medium">Allocated</th>
-              <th className="px-4 py-3 font-medium">Leftover</th>
-              <th className="px-4 py-3 font-medium">Expiry</th>
-              <th className="px-4 py-3" />
+            <tr className="border-y border-line bg-soft text-left text-xs text-muted">
+              <th>Item</th>
+              <th>In stock</th>
+              <th className="max-sm:hidden">Allocated</th>
+              <th className="max-sm:hidden">Leftover</th>
+              <th>Expiry</th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500">
-                  No groceries in your inventory yet. Use the + button above to add some.
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500">
+                  No groceries in your inventory yet. Choose Add stock to get started.
                 </td>
               </tr>
             )}
@@ -412,36 +371,34 @@ function InventorySection({
               return [
                 <tr
                   key={key}
-                  className="animate-fade-in cursor-pointer border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
-                  style={enterStagger(4 + i, 25, 16)}
+                  className="animate-fade-in cursor-pointer border-b border-line last:border-0 hover:bg-soft"
+                  style={enterStagger(i, 25, 12)}
                   onClick={() => toggle(key)}
                 >
-                  <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">
-                    {row.name}
+                  <td>
+                    <button className="flex items-center gap-2 text-left font-semibold xl:gap-3" aria-expanded={isOpen}>
+                      <IngredientImage name={row.name} className="size-7 max-[360px]:hidden sm:size-9" />
+                      {row.name}
+                    </button>
                   </td>
-                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                    {fmtQty(row.total)} {row.unit}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                  <td>{fmtQty(row.total)} {row.unit}</td>
+                  <td className="max-sm:hidden">
                     {row.allocated > 0 ? `${fmtQty(row.allocated)} ${row.unit}` : '—'}
                   </td>
-                  <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
-                    {fmtQty(row.leftover)} {row.unit}
-                  </td>
-                  <td className="px-4 py-3">
-                    <ExpiryBadge date={row.earliestExpiry} />
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500">
-                    {row.entries.length > 1
-                      ? isOpen
-                        ? '▴'
-                        : '▾'
-                      : ''}
+                  <td className="max-sm:hidden">{fmtQty(row.leftover)} {row.unit}</td>
+                  <td>
+                    <div className="flex items-center justify-between gap-1">
+                      <ExpiryBadge date={row.earliestExpiry} compact />
+                      <ChevronDown size={14} className={`shrink-0 text-muted ${isOpen ? 'rotate-180' : ''}`} />
+                    </div>
                   </td>
                 </tr>,
                 isOpen ? (
                   <tr key={`${key}-detail`} className="border-b border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40">
-                    <td colSpan={6} className="px-4 py-3">
+                    <td colSpan={5} className="px-4 py-3">
+                      <p className="mb-3 text-xs sm:hidden">
+                        Allocated: {fmtQty(row.allocated)} {row.unit} · Leftover: {fmtQty(row.leftover)} {row.unit}
+                      </p>
                       <div className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         Purchase batches
                       </div>
@@ -462,7 +419,7 @@ function InventorySection({
                                 })}
                               </span>
                             </span>
-                            <span className="flex items-center gap-3">
+                            <span className="flex flex-wrap items-center gap-2">
                               <ExpiryBadge date={e.expiry_date} compact />
                               <input
                                 className={`${inputCls} w-20`}
@@ -538,6 +495,20 @@ function InventorySection({
           </tbody>
         </table>
       </div>
+      {rows.length > 0 && (
+        <div className="flex justify-end border-t border-line px-3 py-1">
+          <button
+            className={`${btnIconDanger} flex items-center gap-1.5 text-xs`}
+            onClick={() => {
+              if (confirm('Clear all inventory? This permanently deletes your entire stock.')) {
+                void run(() => api.clearInventory())
+              }
+            }}
+          >
+            <Trash2 size={14} /> Clear all inventory
+          </button>
+        </div>
+      )}
 
       {showAdd && (
         <AddStockModal
@@ -568,17 +539,13 @@ function PurchaseHistorySection({
   }, [purchases])
 
   return (
-    <section
-      className="animate-fade-up"
-      style={{ animationDelay: '200ms' }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100">
-            Purchase History
-            <InfoTooltip text="Every purchase you've made from the To-Buy List — logged once and never changed afterwards." />
-          </h3>
-        </div>
+    <details className="grocery-panel group/history">
+      <summary className="panel-heading list-none [&::-webkit-details-marker]:hidden">
+        <h3><History /> Purchase History</h3>
+        <ChevronDown size={18} className="text-muted group-open/history:rotate-180" />
+      </summary>
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 pt-2">
+        <p className="text-sm text-muted">Purchases from your To-Buy List</p>
         <button
           type="button"
           className={btnIconDanger}
@@ -602,7 +569,7 @@ function PurchaseHistorySection({
           </svg>
         </button>
       </div>
-      <div className="mt-3 max-h-[26rem] space-y-4 overflow-y-auto pr-1">
+      <div className="max-h-[26rem] space-y-4 overflow-y-auto p-4">
         {groups.length === 0 && (
           <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
             No purchases logged yet.
@@ -657,6 +624,6 @@ function PurchaseHistorySection({
           )
         })}
       </div>
-    </section>
+    </details>
   )
 }

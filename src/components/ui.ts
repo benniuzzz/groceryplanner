@@ -2,7 +2,7 @@ export const inputCls =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:ring-emerald-900'
 
 export const btnPrimary =
-  'rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-lg bg-[#086a50] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50'
 
 export const btnSecondary =
   'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -25,12 +25,3 @@ export const btnIconDanger =
 export const enterStagger = (index: number, step = 40, cap = 10) => ({
   animationDelay: `${Math.min(index, cap) * step}ms`,
 })
-
-export const navItemBase =
-  'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors'
-
-export const navItemActive =
-  'bg-emerald-600 text-white hover:bg-emerald-600'
-
-export const navItemInactive =
-  'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'

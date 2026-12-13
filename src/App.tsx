@@ -3,14 +3,12 @@ import { isSupabaseConfigured } from './lib/supabase'
 import { ensureDeviceSubscription } from './lib/push'
 import { AppDataProvider } from './hooks/AppDataProvider'
 import { useAppData } from './hooks/useAppData'
-import { useTheme } from './hooks/useTheme'
 import { GroceriesView } from './components/GroceriesView'
 import { PlannerView } from './components/PlannerView'
 import { RecipesView } from './components/RecipesView'
 import { SettingsView } from './components/SettingsView'
-import { Sidebar } from './components/Sidebar'
 import { PinGate } from './components/PinGate'
-import type { Tab } from './components/nav'
+import { TopBar, type Tab } from './components/nav'
 
 export default function App() {
   if (!isSupabaseConfigured) return <SetupScreen />
@@ -35,15 +33,7 @@ function initialTab(): Tab {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>(initialTab)
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem('sidebar-collapsed') === '1'
-    } catch {
-      return false
-    }
-  })
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const { theme, toggleTheme } = useTheme()
+  const [showToday, setShowToday] = useState(tab === 'planner')
   const { loading, error } = useAppData()
 
   useEffect(() => {
@@ -53,80 +43,39 @@ function Shell() {
     void ensureDeviceSubscription()
   }, [])
 
-  const toggleCollapse = () => {
-    setCollapsed((current) => {
-      const next = !current
-      try {
-        localStorage.setItem('sidebar-collapsed', next ? '1' : '0')
-      } catch {
-        // ignore storage failures (e.g. blocked storage)
-      }
-      return next
-    })
+  function selectTab(next: Tab) {
+    setTab(next)
+    window.scrollTo(0, 0)
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <Sidebar
-        active={tab}
-        onSelect={setTab}
-        collapsed={collapsed}
-        onToggleCollapse={toggleCollapse}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
-
-      <div
-        className={`flex min-w-0 flex-1 flex-col ${
-          collapsed ? 'md:pl-14' : 'md:pl-64'
-        } transition-[padding] duration-200`}
+    <div className="min-h-screen bg-page text-ink">
+      <TopBar active={tab} onSelect={selectTab} />
+      <main
+        id="section-content"
+        role={tab === 'settings' ? undefined : 'tabpanel'}
+        aria-labelledby={tab}
+        tabIndex={0}
+        className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8 lg:px-11 lg:py-10"
       >
-        <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 md:hidden">
-          <button
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
-            className="rounded-lg px-1.5 py-1 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-              aria-hidden="true"
-            >
-              <path d="M4 6h16" />
-              <path d="M4 12h16" />
-              <path d="M4 18h16" />
-            </svg>
-          </button>
-          <h1 className="text-lg font-bold text-emerald-700 dark:text-emerald-400">Grocery Planner</h1>
-        </div>
-
-        <main className="flex-1 px-4 py-6 lg:px-8">
-          {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </div>
-          )}
-          {loading ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
-          ) : (
-            <>
-              {tab === 'groceries' && (
-                <GroceriesView onOpenSettings={() => setTab('settings')} />
-              )}
-              {tab === 'planner' && <PlannerView />}
-              {tab === 'recipes' && <RecipesView />}
-              {tab === 'settings' && <SettingsView />}
-            </>
-          )}
-        </main>
-      </div>
+        {error && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            {error}
+          </div>
+        )}
+        {loading ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
+        ) : (
+          <>
+            {tab === 'groceries' && (
+              <GroceriesView onOpenSettings={() => selectTab('settings')} />
+            )}
+            {tab === 'planner' && <PlannerView showToday={showToday} onToggleToday={() => setShowToday(!showToday)} />}
+            {tab === 'recipes' && <RecipesView />}
+            {tab === 'settings' && <SettingsView />}
+          </>
+        )}
+      </main>
     </div>
   )
 }
