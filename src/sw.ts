@@ -2,19 +2,44 @@
 import { clientsClaim } from 'workbox-core'
 import {
   cleanupOutdatedCaches,
-  createHandlerBoundToURL,
+  matchPrecache,
   precacheAndRoute,
 } from 'workbox-precaching'
 import type { PrecacheEntry } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { NetworkFirst } from 'workbox-strategies'
 
 declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: (string | PrecacheEntry)[]
 }
 
 cleanupOutdatedCaches()
+
+// Network-first for navigations: when online, index.html always comes from
+// the server, so a fresh deploy (which references new hashed JS/CSS) shows
+// up on the next launch instead of waiting for a service-worker update
+// check. Offline — or if the network takes over 3s — fall back to the
+// precached shell. Assets stay cache-first via the precache below; their
+// hashed filenames make them immutable, so revalidating them would only
+// slow loads down. Registered before precacheAndRoute so this route wins
+// for navigation requests.
+const pageStrategy = new NetworkFirst({
+  cacheName: 'pages',
+  networkTimeoutSeconds: 3,
+})
+registerRoute(
+  new NavigationRoute(async (params) => {
+    try {
+      return await pageStrategy.handle(params)
+    } catch {
+      const shell = await matchPrecache('index.html')
+      if (shell) return shell
+      throw new Error('Offline and no cached shell available')
+    }
+  }),
+)
+
 precacheAndRoute(self.__WB_MANIFEST)
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
 
 self.skipWaiting()
 clientsClaim()
