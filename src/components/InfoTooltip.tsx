@@ -29,7 +29,7 @@ export function InfoTooltip({
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-full z-20 mt-1.5 w-64 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-2 text-center text-xs leading-snug text-white opacity-0 shadow-md transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 dark:bg-slate-700"
+        className="pointer-events-none absolute left-1/2 top-full z-20 mt-1.5 w-64 -translate-x-1/2 rounded-md bg-ink px-3 py-2 text-center text-xs leading-snug text-white opacity-0 shadow-md transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 dark:bg-soft"
       >
         {text}
       </span>

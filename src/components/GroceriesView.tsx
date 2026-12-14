@@ -393,7 +393,7 @@ function InventorySection({
                   </td>
                 </tr>,
                 isOpen ? (
-                  <tr key={`${key}-detail`} className="border-b border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40">
+                  <tr key={`${key}-detail`} className="border-b border-line bg-soft/60">
                     <td colSpan={5} className="px-4 py-3">
                       <p className="mb-3 text-xs sm:hidden">
                         Allocated: {fmtQty(row.allocated)} {row.unit} · Leftover: {fmtQty(row.leftover)} {row.unit}
@@ -570,7 +570,7 @@ function PurchaseHistorySection({
       </div>
       <div className="max-h-[26rem] space-y-4 overflow-y-auto p-4">
         {groups.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+          <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
             No purchases logged yet.
           </p>
         )}
@@ -582,7 +582,7 @@ function PurchaseHistorySection({
           return (
             <div
               key={day}
-              className="animate-fade-up rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+              className="animate-fade-up rounded-xl border border-line bg-page p-3"
               style={enterStagger(5 + i, 45, 8)}
             >
               <div className="flex items-baseline justify-between">

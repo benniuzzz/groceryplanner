@@ -82,8 +82,8 @@ function Shell() {
 
 function SetupScreen() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-soft p-6">
+      <div className="w-full max-w-xl rounded-2xl border border-line bg-page p-8 shadow-sm">
         <h1 className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
           Grocery Planner
         </h1>
@@ -93,17 +93,17 @@ function SetupScreen() {
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
             In your Supabase project, open the <b>SQL Editor</b>, paste the
-            contents of <code className="rounded bg-slate-100 px-1 dark:bg-slate-800 dark:text-slate-200">supabase/schema.sql</code>{' '}
+            contents of <code className="rounded bg-soft px-1 dark:text-slate-200">supabase/schema.sql</code>{' '}
             from this project, and run it.
           </li>
           <li>
             Copy your <b>Project URL</b> and <b>publishable key</b> (starts with{' '}
-            <code className="rounded bg-slate-100 px-1 dark:bg-slate-800 dark:text-slate-200">sb_publishable_</code>).
+            <code className="rounded bg-soft px-1 dark:text-slate-200">sb_publishable_</code>).
             Get them from the <b>Connect</b> button in the dashboard.
           </li>
           <li>
-            Fill them into <code className="rounded bg-slate-100 px-1 dark:bg-slate-800 dark:text-slate-200">.env.local</code>:
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100 dark:bg-slate-950">
+            Fill them into <code className="rounded bg-soft px-1 dark:text-slate-200">.env.local</code>:
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-ink p-3 text-xs text-slate-100 dark:bg-soft">
 {`VITE_SUPABASE_URL=https://xxxx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
             </pre>

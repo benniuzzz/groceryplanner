@@ -260,7 +260,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                           Add
                         </button>
                         <button
-                          className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="flex-1 rounded-md border border-line bg-page px-2 py-1 text-xs text-slate-600 hover:bg-soft dark:text-slate-300"
                           onClick={() => {
                             if (isPickUpTarget) return
                             setAddingCell(null)
@@ -321,7 +321,7 @@ export function PlannerView({ showToday, onToggleToday }: {
               <button
                 type="button"
                 onClick={() => setPickedUpMealId(null)}
-                className="shrink-0 rounded-md border border-emerald-300 bg-white px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-900"
+                className="shrink-0 rounded-md border border-emerald-300 bg-page px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-900"
               >
                 Cancel
               </button>
@@ -341,7 +341,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                 type="button"
                 aria-label="Clear uncooked meals"
                 onClick={() => void clearWeek()}
-                className="rounded-lg border border-red-200 bg-white p-2 text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950"
+                className="rounded-lg border border-red-200 bg-page p-2 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -357,7 +357,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                   <path d="M21 16l-7-7-6 6-4 4V9a1 1 0 0 1 .29-.71l9.5-9.5a1 1 0 0 1 1.41 0l5.6 5.6a1 1 0 0 1 0 1.41L15 12l6 6z" />
                 </svg>
               </button>
-              <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
+              <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
                 Clear uncooked meals
               </span>
             </div>
@@ -366,7 +366,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                 type="button"
                 aria-label="Clear cooked meals"
                 onClick={() => void clearCooked()}
-                className="rounded-lg border border-red-200 bg-white p-2 text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950"
+                className="rounded-lg border border-red-200 bg-page p-2 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -385,7 +385,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                   <path d="M14 11v6" />
                 </svg>
               </button>
-              <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
+              <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
                 Clear cooked meals
               </span>
             </div>

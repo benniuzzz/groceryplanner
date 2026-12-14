@@ -64,11 +64,11 @@ export function AddStockModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-slate-700 dark:bg-slate-900"
+        className="w-full max-w-lg rounded-2xl bg-page p-6 shadow-xl dark:border dark:border-line"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -79,7 +79,7 @@ export function AddStockModal({
             </h3>
           </div>
           <button
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-soft hover:text-slate-600 dark:hover:text-slate-300"
             onClick={onClose}
           >
             &#x2715;
@@ -87,7 +87,7 @@ export function AddStockModal({
         </div>
 
         {options.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+          <div className="mt-4 rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
             No allowed items yet. Configure the list of items you want to buy
             in{' '}
             <button
@@ -124,7 +124,7 @@ export function AddStockModal({
                 </label>
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Unit</span>
-                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                  <span className="rounded-lg border border-line bg-soft px-3 py-2 text-sm text-slate-700 dark:text-slate-200">
                     {itemId ? selectedUnit(itemId) : '—'}
                   </span>
                 </div>

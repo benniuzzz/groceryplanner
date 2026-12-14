@@ -38,11 +38,11 @@ export function RecipePickerModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:border dark:border-slate-700 dark:bg-slate-900"
+        className="w-full max-w-md rounded-2xl bg-page p-5 shadow-xl dark:border dark:border-line"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -50,7 +50,7 @@ export function RecipePickerModal({
             Add meal &middot; {DAYS[day]} {SLOT_LABELS[slot]}
           </h3>
           <button
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-soft hover:text-slate-600 dark:hover:text-slate-300"
             onClick={onClose}
           >
             &#x2715;
@@ -77,17 +77,17 @@ export function RecipePickerModal({
           {filtered.map((recipe) => (
             <li key={recipe.id}>
               <button
-                className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm transition-colors hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-emerald-600"
+                className="flex w-full items-center gap-3 rounded-lg border border-line bg-page px-3 py-2 text-left text-sm transition-colors hover:border-emerald-400 dark:hover:border-emerald-600"
                 onClick={() => onPick(recipe)}
               >
                 {recipe.photo_path ? (
                   <img
                     src={api.mealPhotoUrl(recipe.photo_path)}
                     alt=""
-                    className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                    className="h-9 w-9 shrink-0 rounded-lg border border-line object-cover"
                   />
                 ) : (
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-slate-300 dark:text-slate-600">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
@@ -107,18 +107,18 @@ export function RecipePickerModal({
             </li>
           ))}
           {recipes.length === 0 && (
-            <li className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+            <li className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-slate-400 dark:text-slate-500">
               No recipes saved yet — create a new meal below.
             </li>
           )}
           {recipes.length > 0 && filtered.length === 0 && (
-            <li className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+            <li className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-slate-400 dark:text-slate-500">
               No recipes match &ldquo;{seed}&rdquo;.
             </li>
           )}
         </ul>
 
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
           <span className="text-xs text-slate-400 dark:text-slate-500">
             Not reusing a recipe?
           </span>

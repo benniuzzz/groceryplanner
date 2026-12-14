@@ -26,8 +26,8 @@ export function PinGate({ children }: { children: ReactNode }) {
 
   if (!isPinConfigured) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-h-screen items-center justify-center bg-soft px-4">
+        <div className="max-w-sm rounded-2xl border border-line bg-page p-6 text-center shadow-sm">
           <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">PIN not configured</h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             This build has no PIN hash. Set the <code>APP_PIN</code> GitHub Actions secret
@@ -39,7 +39,7 @@ export function PinGate({ children }: { children: ReactNode }) {
   }
 
   if (unlocked === null) {
-    return <div className="min-h-screen bg-slate-50 dark:bg-slate-950" />
+    return <div className="min-h-screen bg-soft" />
   }
   if (unlocked) return <>{children}</>
 
@@ -72,8 +72,8 @@ export function PinGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-      <div className="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-soft px-4">
+      <div className="w-full max-w-xs rounded-2xl border border-line bg-page p-6 shadow-sm">
         <h1 className="text-center text-lg font-semibold text-slate-900 dark:text-slate-100">
           Enter PIN
         </h1>
@@ -84,7 +84,7 @@ export function PinGate({ children }: { children: ReactNode }) {
               className={`h-3 w-3 rounded-full border ${
                 i < pin.length
                   ? 'border-emerald-600 bg-emerald-600'
-                  : 'border-slate-300 dark:border-slate-600'
+                  : 'border-line'
               }`}
             />
           ))}
@@ -99,7 +99,7 @@ export function PinGate({ children }: { children: ReactNode }) {
               type="button"
               disabled={waitSeconds > 0}
               onClick={() => press(digit)}
-              className="rounded-xl bg-slate-100 py-3 text-lg font-medium text-slate-900 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="rounded-xl bg-soft py-3 text-lg font-medium text-slate-900 hover:bg-tint disabled:opacity-50 dark:text-slate-100"
             >
               {digit}
             </button>
@@ -109,7 +109,7 @@ export function PinGate({ children }: { children: ReactNode }) {
             type="button"
             disabled={waitSeconds > 0}
             onClick={() => press('0')}
-            className="rounded-xl bg-slate-100 py-3 text-lg font-medium text-slate-900 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            className="rounded-xl bg-soft py-3 text-lg font-medium text-slate-900 hover:bg-tint disabled:opacity-50 dark:text-slate-100"
           >
             0
           </button>
@@ -118,7 +118,7 @@ export function PinGate({ children }: { children: ReactNode }) {
             disabled={waitSeconds > 0 || pin.length === 0}
             onClick={() => setPin(pin.slice(0, -1))}
             aria-label="Delete last digit"
-            className="rounded-xl py-3 text-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="rounded-xl py-3 text-lg text-slate-500 hover:bg-soft disabled:opacity-50 dark:text-slate-400"
           >
             ⌫
           </button>

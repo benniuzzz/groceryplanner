@@ -235,11 +235,11 @@ export function AllocationModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-slate-700 dark:bg-slate-900"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-page p-6 shadow-xl dark:border dark:border-line"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -266,7 +266,7 @@ export function AllocationModal({
                   }
                 />
                 <button
-                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-slate-100 hover:text-emerald-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-soft hover:text-emerald-600 disabled:opacity-50 dark:hover:text-emerald-400"
                   disabled={savingRecipe}
                   onClick={() => void snapshotToRecipe()}
                   title="Save to Recipes (reusable, without time and headcount)"
@@ -282,7 +282,7 @@ export function AllocationModal({
                   </span>
                 )}
                 <button
-                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-soft hover:text-emerald-600 dark:hover:text-emerald-400"
                   onClick={() => {
                     setNameDraft(meal.name)
                     setEditingName(true)
@@ -295,7 +295,7 @@ export function AllocationModal({
             )}
           </div>
           <button
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-soft hover:text-slate-600 dark:hover:text-slate-300"
             onClick={onClose}
           >
             &#x2715;
@@ -332,7 +332,7 @@ export function AllocationModal({
             </h4>
             <InfoTooltip text="Optional extras for this meal: a link to the recipe, a photo of it (camera or upload), and free-form remarks." />
           </div>
-          <div className="mt-2 space-y-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+          <div className="mt-2 space-y-3 rounded-xl bg-soft p-3">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               <span>Recipe link</span>
               <div className="mt-1 flex items-center gap-2">
@@ -374,7 +374,7 @@ export function AllocationModal({
                     <img
                       src={api.mealPhotoUrl(meal.photo_path)}
                       alt={`Recipe photo for ${meal.name}`}
-                      className="h-16 w-16 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                      className="h-16 w-16 rounded-lg border border-line object-cover"
                     />
                   </button>
                 )}
@@ -465,7 +465,7 @@ export function AllocationModal({
               aria-label="Add to to-buy list"
               title={showWishlistForm ? 'Hide form' : 'Add to to-buy list'}
               onClick={() => setShowWishlistForm((v) => !v)}
-              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-soft hover:text-emerald-600 dark:hover:text-emerald-400"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M12 5v14" />
@@ -476,7 +476,7 @@ export function AllocationModal({
           </div>
           <ul className="mt-2 space-y-2">
             {mealWishlist.length === 0 && (
-              <li className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+              <li className="rounded-lg border border-dashed border-line px-3 py-3 text-center text-sm text-slate-400 dark:text-slate-500">
                 Nothing on the to-buy list yet.
               </li>
             )}
@@ -513,7 +513,7 @@ export function AllocationModal({
             ))}
           </ul>
           {!meal.cooked && showWishlistForm && (
-            <div className="mt-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+            <div className="mt-2 rounded-xl bg-soft p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-[180px] flex-1">
                   <ItemCombobox
@@ -567,7 +567,7 @@ export function AllocationModal({
               aria-label="Allocate from inventory"
               title={showAllocationForm ? 'Hide form' : 'Allocate from inventory'}
               onClick={() => setShowAllocationForm((v) => !v)}
-              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-soft hover:text-emerald-600 dark:hover:text-emerald-400"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M12 5v14" />
@@ -578,14 +578,14 @@ export function AllocationModal({
           </div>
           <ul className="mt-2 space-y-2">
             {mealAllocations.length === 0 && (
-              <li className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+              <li className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-slate-400 dark:text-slate-500">
                 No groceries allocated from inventory yet.
               </li>
             )}
             {mealAllocations.map((a) => (
               <li
                 key={a.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+                className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm"
               >
                 <span className="font-medium text-slate-800 dark:text-slate-100">
                   {a.items?.name ?? 'Unknown'}
@@ -615,7 +615,7 @@ export function AllocationModal({
             ))}
           </ul>
           {!meal.cooked && showAllocationForm && (
-            <div className="mt-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+            <div className="mt-2 rounded-xl bg-soft p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   className={`${inputCls} min-w-[180px] flex-1`}
@@ -676,7 +676,7 @@ export function AllocationModal({
               aria-label="Add other ingredient"
               title={showUntrackedForm ? 'Hide form' : 'Add other ingredient'}
               onClick={() => setShowUntrackedForm((v) => !v)}
-              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+              className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-soft hover:text-emerald-600 dark:hover:text-emerald-400"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M12 5v14" />
@@ -687,14 +687,14 @@ export function AllocationModal({
           </div>
           <ul className="mt-2 space-y-2">
             {mealUntracked.length === 0 && (
-              <li className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+              <li className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-slate-400 dark:text-slate-500">
                 No other ingredients added.
               </li>
             )}
             {mealUntracked.map((u) => (
               <li
                 key={u.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+                className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm"
               >
                 <span className="font-medium text-slate-800 dark:text-slate-100">
                   {u.name}
@@ -724,7 +724,7 @@ export function AllocationModal({
             ))}
           </ul>
           {!meal.cooked && showUntrackedForm && (
-            <div className="mt-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+            <div className="mt-2 rounded-xl bg-soft p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   className={`${inputCls} min-w-[180px] flex-1`}

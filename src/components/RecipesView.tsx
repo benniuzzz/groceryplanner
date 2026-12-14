@@ -123,13 +123,13 @@ export function RecipesView() {
                       <img
                         src={api.mealPhotoUrl(recipe.photo_path)}
                         alt={`Recipe photo for ${recipe.name}`}
-                        className="h-14 w-14 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                        className="h-14 w-14 rounded-lg border border-line object-cover"
                       />
                     </button>
                   ) : names.length > 0 ? (
                     <IngredientImage name={names[0]} className="size-14" />
                   ) : (
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-soft text-slate-300 dark:text-slate-600">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
                         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
@@ -184,7 +184,7 @@ export function RecipesView() {
         </div>
 
         {filtered.length === 0 && (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+          <div className="mt-4 rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-slate-400 dark:text-slate-500">
             {recipes.length === 0
               ? 'No recipes yet. Create one above, or open a meal in the Meal Planner and tap the bookmark to save it here.'
               : 'No recipes match your search.'}

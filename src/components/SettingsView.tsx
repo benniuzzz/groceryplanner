@@ -265,7 +265,7 @@ export function SettingsView() {
 
         <div className="mt-6">
           {allowedItems.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+            <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
               No allowed items yet. Add one above, then head to the Groceries page
               to log groceries.
             </p>
@@ -321,7 +321,7 @@ export function SettingsView() {
 
         <div className="mt-6">
           {units.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+            <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
               No units configured. Add one above — it will appear in every unit
               dropdown.
             </p>
@@ -382,7 +382,7 @@ function AllowedItemRow({
 
   return (
     <li
-      className="animate-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+      className="animate-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page p-3"
       style={enterStagger(1 + index, 40, 10)}
     >
       <input
@@ -448,7 +448,7 @@ function UnitRow({
 
   return (
     <li
-      className="animate-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+      className="animate-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page p-3"
       style={enterStagger(1 + index, 40, 10)}
     >
       <input

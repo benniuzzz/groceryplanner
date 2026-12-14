@@ -46,11 +46,11 @@ export function BuyWishlistModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-slate-700 dark:bg-slate-900"
+        className="w-full max-w-sm rounded-2xl bg-page p-6 shadow-xl dark:border dark:border-line"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -61,7 +61,7 @@ export function BuyWishlistModal({
             </h3>
           </div>
           <button
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-soft hover:text-slate-600 dark:hover:text-slate-300"
             onClick={onClose}
           >
             &#x2715;

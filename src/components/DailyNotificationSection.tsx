@@ -161,7 +161,7 @@ export function DailyNotificationSection() {
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           Daily meal notification
         </h2>
-        <p className="mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
           {loadError} Run the updated supabase/schema.sql to create the
           notification tables.
         </p>
@@ -184,7 +184,7 @@ export function DailyNotificationSection() {
       </h2>
 
       {!supported && (
-        <p className="mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
           This browser can't receive push notifications. Install the app to
           your home screen from Chrome/Edge on Android (or Safari on iOS) and
           try again.
@@ -203,7 +203,7 @@ export function DailyNotificationSection() {
             className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${
               settings.enabled
                 ? 'bg-emerald-600'
-                : 'bg-slate-300 dark:bg-slate-700'
+                : 'bg-muted/40'
             }`}
           >
             <span

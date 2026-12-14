@@ -141,7 +141,7 @@ export function MealCard({
       onClick={onSelect}
       className={`relative cursor-pointer rounded-lg border p-2 text-left text-sm shadow-sm transition-colors select-none [-webkit-touch-callout:none] ${
         meal.cooked
-          ? 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
+          ? 'border-line bg-soft text-slate-400 dark:text-slate-500'
           : selected
             ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40'
             : 'border-line bg-page hover:border-accent/50'
@@ -236,7 +236,7 @@ export function MealCard({
             </span>
           )}
           {untrackedCount > 0 && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+            <span className="rounded bg-soft px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-300">
               {untrackedCount} other
             </span>
           )}
