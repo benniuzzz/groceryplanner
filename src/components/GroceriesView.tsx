@@ -351,7 +351,7 @@ function InventorySection({
           <thead>
             <tr className="border-y border-line bg-soft text-left text-xs text-muted">
               <th>Item</th>
-              <th>In stock</th>
+              <th>In Stock (alloc)</th>
               <th className="max-sm:hidden">Allocated</th>
               <th className="max-sm:hidden">Leftover</th>
               <th>Expiry</th>
