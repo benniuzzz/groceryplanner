@@ -351,7 +351,7 @@ function InventorySection({
           <thead>
             <tr className="border-y border-line bg-soft text-left text-xs text-muted">
               <th>Item</th>
-              <th>In Stock (alloc)</th>
+              <th>In Stock<span className="sm:hidden"> (alloc)</span></th>
               <th className="max-sm:hidden">Allocated</th>
               <th className="max-sm:hidden">Leftover</th>
               <th>Expiry</th>
@@ -383,7 +383,7 @@ function InventorySection({
                   <td>
                     {fmtQty(row.total)} {row.unit}
                     {row.allocated > 0 && (
-                      <span className="text-muted"> ({fmtQty(row.allocated)} {row.unit})</span>
+                      <span className="text-muted sm:hidden"> ({fmtQty(row.allocated)} {row.unit})</span>
                     )}
                   </td>
                   <td className="max-sm:hidden">
