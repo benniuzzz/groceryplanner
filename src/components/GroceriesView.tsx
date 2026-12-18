@@ -380,7 +380,12 @@ function InventorySection({
                       {row.name}
                     </button>
                   </td>
-                  <td>{fmtQty(row.total)} {row.unit}</td>
+                  <td>
+                    {fmtQty(row.total)} {row.unit}
+                    {row.allocated > 0 && (
+                      <span className="text-muted"> ({fmtQty(row.allocated)} {row.unit})</span>
+                    )}
+                  </td>
                   <td className="max-sm:hidden">
                     {row.allocated > 0 ? `${fmtQty(row.allocated)} ${row.unit}` : '—'}
                   </td>
