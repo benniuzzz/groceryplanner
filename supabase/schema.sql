@@ -497,6 +497,17 @@ as $$
   delete from purchases where id is not null;
 $$;
 
+-- Permanently deletes purchase log entries older than six calendar months.
+-- Inventory is not touched.
+create or replace function purge_old_purchases()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  delete from purchases where purchased_at < now() - interval '6 months';
+$$;
+
 -- Superseded by clear_inventory() + clear_purchases() now that the purchase
 -- log lives in its own table.
 drop function if exists clear_purchase_history();
@@ -975,6 +986,7 @@ grant execute on function cook_meal(uuid) to anon, authenticated;
 grant execute on function uncook_meal(uuid) to anon, authenticated;
 grant execute on function clear_inventory() to anon, authenticated;
 grant execute on function clear_purchases() to anon, authenticated;
+grant execute on function purge_old_purchases() to anon, authenticated;
 grant execute on function remove_stock(uuid, double precision) to anon, authenticated;
 grant execute on function purchase_wishlist(uuid[], double precision[], date, numeric) to anon, authenticated;
 grant execute on function unit_in_use(text) to anon, authenticated;

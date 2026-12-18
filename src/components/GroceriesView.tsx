@@ -9,7 +9,7 @@ import { ExpiryBadge } from './ExpiryBadge'
 import { AddStockModal } from './AddStockModal'
 import { AddToListModal } from './AddToListModal'
 import { BuyWishlistModal } from './BuyWishlistModal'
-import { ArrowUpDown, Check, ChevronDown, History, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { ArrowUpDown, CalendarX, Check, ChevronDown, History, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { IngredientImage } from './IngredientImage'
 import { SectionHeading } from './nav'
 import { btnIconDanger, enterStagger, inputCls } from './ui'
@@ -536,6 +536,11 @@ function PurchaseHistorySection({
     }
     return [...map.entries()]
   }, [purchases])
+  const oldCount = useMemo(() => {
+    const cutoff = new Date()
+    cutoff.setMonth(cutoff.getMonth() - 6)
+    return purchases.filter((p) => new Date(p.purchased_at) < cutoff).length
+  }, [purchases])
 
   return (
     <details className="grocery-panel group/history">
@@ -545,6 +550,24 @@ function PurchaseHistorySection({
       </summary>
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 pt-2">
         <p className="text-sm text-muted">Purchases from your To-Buy List</p>
+        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className={`${btnIconDanger} disabled:cursor-not-allowed disabled:opacity-40`}
+          title="Purge purchases older than 6 months"
+          disabled={oldCount === 0}
+          onClick={() => {
+            if (
+              confirm(
+                `Purge ${oldCount} purchase ${oldCount === 1 ? 'entry' : 'entries'} older than 6 months? This permanently deletes them from your purchase log.`,
+              )
+            ) {
+              void run(() => api.purgeOldPurchases())
+            }
+          }}
+        >
+          <CalendarX size={16} aria-hidden="true" />
+        </button>
         <button
           type="button"
           className={btnIconDanger}
@@ -567,6 +590,7 @@ function PurchaseHistorySection({
             <path d="M14 11v6" />
           </svg>
         </button>
+        </div>
       </div>
       <div className="max-h-[26rem] space-y-4 overflow-y-auto p-4">
         {groups.length === 0 && (

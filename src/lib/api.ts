@@ -257,6 +257,11 @@ export async function clearPurchases(): Promise<void> {
   if (error) throw error
 }
 
+export async function purgeOldPurchases(): Promise<void> {
+  const { error } = await supabase.rpc('purge_old_purchases')
+  if (error) throw error
+}
+
 export async function createMeal(
   name: string,
   day: number,
