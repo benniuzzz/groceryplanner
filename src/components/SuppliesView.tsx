@@ -7,7 +7,6 @@ import {
   ExternalLink,
   ImageOff,
   Library,
-  PackageCheck,
   Pencil,
   Plus,
   ShoppingCart,
@@ -192,7 +191,7 @@ function ShoppingRow({ item }: { item: Supply }) {
           aria-label={`Mark ${item.name} as bought`}
           onClick={() => void run(() => api.updateSupply(item.id, { need: false }))}
         >
-          <PackageCheck size={17} aria-hidden="true" />
+          <Check size={17} aria-hidden="true" />
         </button>
       </div>
       {open && (
