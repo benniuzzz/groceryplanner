@@ -108,6 +108,25 @@ export interface Recipe {
   recipe_untracked?: RecipeUntracked[]
 }
 
+export interface SupplyCategory {
+  id: string
+  name: string
+  sort_order: number
+  created_at: string
+}
+
+export interface Supply {
+  id: string
+  category_id: string
+  name: string
+  need: boolean
+  brand: string | null
+  link: string | null
+  photo_path: string | null
+  sort_order: number
+  created_at: string
+}
+
 export interface PushSettings {
   enabled: boolean
   time: string

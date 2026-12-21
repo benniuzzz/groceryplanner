@@ -1,10 +1,11 @@
-import { BookOpen, CalendarDays, Moon, Settings, ShoppingBasket, Sun } from 'lucide-react'
+import { BookOpen, CalendarDays, Moon, Settings, ShoppingBasket, SprayCan, Sun } from 'lucide-react'
 import { useTheme } from '../hooks/useTheme'
 
 const NAV_ITEMS = [
   { id: 'groceries', label: 'Groceries', icon: ShoppingBasket },
   { id: 'planner', label: 'Meal Planner', icon: CalendarDays },
   { id: 'recipes', label: 'Recipes', icon: BookOpen },
+  { id: 'supplies', label: 'Supplies', icon: SprayCan },
 ] as const
 
 export type Tab = (typeof NAV_ITEMS)[number]['id'] | 'settings'
@@ -49,7 +50,7 @@ export function TopBar({ active, onSelect }: {
                 onSelect(target)
               }}
             >
-              <Icon className="size-[17px] max-[350px]:hidden md:size-5" />
+              <Icon className="size-[14px] max-[350px]:hidden md:size-5" />
               {label}
             </button>
           ))}

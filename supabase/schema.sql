@@ -258,6 +258,35 @@ select v from (values
 ) as t(v)
 where not exists (select 1 from units where lower(name) = lower(t.v));
 
+-- Household supplies (Supplies tab): user-configured categories, each holding
+-- a simple have-it / need-it checklist. Deliberately separate from the grocery
+-- inventory machinery — no quantities, units or stock, just a status flag per
+-- item plus optional reference details (exact brand text, a link to an online
+-- listing, and a photo in the 'supply-photos' bucket). Both tables start
+-- EMPTY on purpose: the user creates every category and item himself in the
+-- app, so there is no seed data here. Deleting a category cascades its
+-- supplies away (the client deletes their photo objects afterwards).
+create table if not exists supply_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists supplies (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid not null references supply_categories(id) on delete cascade,
+  name text not null,
+  need boolean not null default true,
+  brand text,
+  link text,
+  photo_path text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists supplies_category_idx on supplies (category_id);
+
 create index if not exists meal_consumption_meal_idx on meal_consumption (meal_id);
 
 alter table meal_consumption add column if not exists cost numeric(10, 2);
@@ -282,6 +311,8 @@ alter table meal_consumption enable row level security;
 alter table units enable row level security;
 alter table push_subscriptions enable row level security;
 alter table push_settings enable row level security;
+alter table supply_categories enable row level security;
+alter table supplies enable row level security;
 
 drop policy if exists items_all on items;
 drop policy if exists allowed_items_all on allowed_items;
@@ -298,6 +329,8 @@ drop policy if exists meal_consumption_all on meal_consumption;
 drop policy if exists units_all on units;
 drop policy if exists push_subscriptions_all on push_subscriptions;
 drop policy if exists push_settings_all on push_settings;
+drop policy if exists supply_categories_all on supply_categories;
+drop policy if exists supplies_all on supplies;
 
 create policy items_all on items for all to anon, authenticated using (true) with check (true);
 create policy allowed_items_all on allowed_items for all to anon, authenticated using (true) with check (true);
@@ -314,6 +347,8 @@ create policy meal_consumption_all on meal_consumption for all to anon, authenti
 create policy units_all on units for all to anon, authenticated using (true) with check (true);
 create policy push_subscriptions_all on push_subscriptions for all to anon, authenticated using (true) with check (true);
 create policy push_settings_all on push_settings for all to anon, authenticated using (true) with check (true);
+create policy supply_categories_all on supply_categories for all to anon, authenticated using (true) with check (true);
+create policy supplies_all on supplies for all to anon, authenticated using (true) with check (true);
 
 -- Public bucket for recipe photos (meals.photo_path stores the object path).
 -- Policies are permissive for anon + authenticated, mirroring the table
@@ -327,6 +362,18 @@ create policy meal_photos_all on storage.objects
   for all to anon, authenticated
   using (bucket_id = 'meal-photos')
   with check (bucket_id = 'meal-photos');
+
+-- Public bucket for supply thumbnails (supplies.photo_path stores the object
+-- path), mirroring meal-photos.
+insert into storage.buckets (id, name, public)
+values ('supply-photos', 'supply-photos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists supply_photos_all on storage.objects;
+create policy supply_photos_all on storage.objects
+  for all to anon, authenticated
+  using (bucket_id = 'supply-photos')
+  with check (bucket_id = 'supply-photos');
 
 -- Returns the item id for a name, creating the item if it does not exist yet.
 create or replace function get_or_create_item(p_name text)

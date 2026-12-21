@@ -1,0 +1,492 @@
+import { useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  ImageOff,
+  Library,
+  PackageCheck,
+  Pencil,
+  Plus,
+  ShoppingCart,
+  SprayCan,
+  Trash2,
+} from 'lucide-react'
+import { btnPrimary, enterStagger, inputCls } from './ui'
+import { InfoTooltip } from './InfoTooltip'
+import { useAppData } from '../hooks/useAppData'
+import * as api from '../lib/api'
+import type { Supply, SupplyCategory } from '../lib/types'
+
+// The Supplies tab has two distinct sections: the Shopping list, and below
+// it the Supplies catalogue, which contains all the configured categories.
+// Status is shown and flipped by one control only: a switch on the right of
+// each catalogue row (on/green = Have it, off = Need it); tapping the row
+// itself does nothing. "Need it" items collect into the shopping list: a
+// list (not chips) where each row expands to show the item's details, with
+// a "bought" button that flips the item back to Have it and removes it from
+// the list. Categories themselves are configured in Settings (gear icon).
+// Adding and editing supplies happens per category, through the small
+// pencil icon in each category header. Each item can carry optional
+// reference details: a thumbnail the user uploads himself, the exact brand
+// item, and a link to an online listing. Both tables start empty — the user
+// creates every category and item himself.
+
+function Thumb({
+  item,
+  sizeCls,
+  iconSize,
+}: {
+  item: Supply
+  sizeCls: string
+  iconSize: number
+}) {
+  if (item.photo_path) {
+    return (
+      <img
+        src={api.supplyPhotoUrl(item.photo_path)}
+        alt=""
+        className={`${sizeCls} shrink-0 rounded-lg border border-line object-cover`}
+      />
+    )
+  }
+  return (
+    <span
+      className={`${sizeCls} grid shrink-0 place-items-center rounded-lg border border-dashed border-line bg-soft text-slate-300 dark:text-slate-600`}
+      aria-hidden="true"
+    >
+      <SprayCan size={iconSize} />
+    </span>
+  )
+}
+
+function StatusSwitch({ item }: { item: Supply }) {
+  const { run } = useAppData()
+  const have = !item.need
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={have}
+      aria-label={`${item.name}: ${have ? 'have it' : 'need it'}. Tap to mark as ${have ? 'need it' : 'have it'}.`}
+      title={have ? 'Have it — tap to mark as Need it' : 'Need it — tap to mark as Have it'}
+      onClick={() => void run(() => api.updateSupply(item.id, { need: !item.need }))}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+        have ? 'bg-emerald-600' : 'bg-rose-300 dark:bg-rose-800'
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+          have ? 'left-[22px]' : 'left-0.5'
+        }`}
+      />
+    </button>
+  )
+}
+
+export function SuppliesView() {
+  const { supplyCategories, supplies } = useAppData()
+  const [editingId, setEditingId] = useState<string | null>(null)
+
+  const shoppingList = useMemo(() => supplies.filter((i) => i.need), [supplies])
+  const groups = useMemo(
+    () =>
+      supplyCategories.map((cat) => ({
+        category: cat,
+        list: supplies.filter((i) => i.category_id === cat.id),
+      })),
+    [supplyCategories, supplies],
+  )
+
+  return (
+    <div className="space-y-4">
+      <section className="grocery-panel">
+        <div className="panel-heading">
+          <h3>
+            <ShoppingCart /> Shopping list
+            <InfoTooltip text="Tap an item to see its details. Tap the tick button once you've bought it — it flips back to “Have it”." />
+          </h3>
+          <span className="text-sm text-muted">
+            {shoppingList.length} item{shoppingList.length === 1 ? '' : 's'} to buy
+          </span>
+        </div>
+        <div className="p-4">
+          {shoppingList.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
+              Nothing to buy. Flip an item's switch below when you run out.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line rounded-xl border border-line">
+              {shoppingList.map((i) => (
+                <ShoppingRow key={i.id} item={i} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="grocery-panel">
+        <div className="panel-heading">
+          <h3>
+            <Library /> Supplies catalogue
+            <InfoTooltip text="Categories are managed in Settings (the gear icon at the top). Add or edit supplies with the pencil icon in each category. Flip a switch when you run out of something — it joins the shopping list." />
+          </h3>
+        </div>
+        {groups.length === 0 ? (
+          <p className="px-4 pb-4 text-sm text-slate-400 dark:text-slate-500">
+            No categories yet. Add your first category in Settings (the gear icon at the top),
+            then add supplies here with the pencil icon in each category.
+          </p>
+        ) : (
+          <div>
+            {groups.map((group, gi) => (
+              <CategoryGroup
+                key={group.category.id}
+                category={group.category}
+                groupIndex={gi}
+                first={gi === 0}
+                editing={editingId === group.category.id}
+                onToggleEdit={() =>
+                  setEditingId((prev) => (prev === group.category.id ? null : group.category.id))
+                }
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ShoppingRow({ item }: { item: Supply }) {
+  const { supplyCategories, run } = useAppData()
+  const [open, setOpen] = useState(false)
+  const category = supplyCategories.find((c) => c.id === item.category_id)
+
+  return (
+    <li className="bg-page">
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Thumb item={item} sizeCls="size-10" iconSize={17} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{item.name}</span>
+            {item.brand && <span className="block truncate text-xs text-muted">{item.brand}</span>}
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+        <button
+          type="button"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 dark:hover:bg-emerald-900"
+          title={`Mark ${item.name} as bought`}
+          aria-label={`Mark ${item.name} as bought`}
+          onClick={() => void run(() => api.updateSupply(item.id, { need: false }))}
+        >
+          <PackageCheck size={17} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <div className="flex gap-3 px-3 pb-3">
+          <Thumb item={item} sizeCls="size-20" iconSize={30} />
+          <div className="min-w-0 flex-1 space-y-1 text-sm">
+            {item.brand ? (
+              <p>
+                <span className="text-muted">Exact item: </span>
+                {item.brand}
+              </p>
+            ) : (
+              <p className="text-muted">No exact brand item set.</p>
+            )}
+            {category && (
+              <p>
+                <span className="text-muted">Category: </span>
+                {category.name}
+              </p>
+            )}
+            {item.link && (
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+              >
+                <ExternalLink size={13} aria-hidden="true" /> Open listing
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function CategoryGroup({
+  category,
+  groupIndex,
+  first,
+  editing,
+  onToggleEdit,
+}: {
+  category: SupplyCategory
+  groupIndex: number
+  first: boolean
+  editing: boolean
+  onToggleEdit: () => void
+}) {
+  const { supplies, run } = useAppData()
+  const [newName, setNewName] = useState('')
+  const list = supplies.filter((i) => i.category_id === category.id)
+
+  const add = () => {
+    const name = newName.trim()
+    if (!name) return
+    setNewName('')
+    void run(() => api.addSupply(category.id, name, list.length))
+  }
+
+  return (
+    <section className={first ? '' : 'border-t border-line'}>
+      <div className="flex items-center justify-between gap-2 bg-soft/60 px-4 py-2.5">
+        <h4 className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
+          <SprayCan size={16} className="text-accent" aria-hidden="true" /> {category.name}
+        </h4>
+        <button
+          type="button"
+          className={`grid size-7 place-items-center rounded-lg ${
+            editing
+              ? 'bg-soft text-slate-700 dark:text-slate-200'
+              : 'text-slate-400 hover:bg-soft hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
+          }`}
+          title={editing ? `Done editing ${category.name}` : `Add or edit supplies in ${category.name}`}
+          aria-pressed={editing}
+          onClick={onToggleEdit}
+        >
+          {editing ? (
+            <Check size={15} aria-hidden="true" />
+          ) : (
+            <Pencil size={13} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {editing && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-4">
+          <input
+            className={`${inputCls} min-w-40 flex-1`}
+            placeholder={`New supply in ${category.name}, e.g. Bleach`}
+            value={newName}
+            autoFocus
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') add()
+            }}
+            aria-label={`New supply in ${category.name}`}
+          />
+          <button type="button" className={btnPrimary} onClick={add}>
+            <Plus size={16} /> Add
+          </button>
+        </div>
+      )}
+
+      {list.length === 0 ? (
+        <p className="px-4 py-3 text-sm text-slate-400 dark:text-slate-500">
+          {editing
+            ? 'No items in this category yet — add the first one above.'
+            : 'No items in this category yet.'}
+        </p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {list.map((item, i) =>
+            editing ? (
+              <EditRow
+                key={item.id}
+                item={item}
+                stagger={enterStagger(groupIndex * 4 + i, 25, 12)}
+              />
+            ) : (
+              <li
+                key={item.id}
+                className="animate-fade-in flex items-center gap-3 px-4 py-3"
+                style={enterStagger(groupIndex * 4 + i, 25, 12)}
+              >
+                <Thumb item={item} sizeCls="size-10" iconSize={17} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{item.name}</span>
+                  {item.brand && (
+                    <span className="line-clamp-2 text-xs text-muted">{item.brand}</span>
+                  )}
+                </span>
+                {item.link && (
+                  <a
+                    href={item.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-emerald-700 dark:text-slate-500 dark:hover:text-emerald-300"
+                    title={`Open the online listing for ${item.name}`}
+                    aria-label={`Open the online listing for ${item.name}`}
+                  >
+                    <ExternalLink size={15} aria-hidden="true" />
+                  </a>
+                )}
+                <StatusSwitch item={item} />
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// Text fields are drafts committed on blur (the prototype's per-keystroke
+// writes would mean a database round trip per character here). The photo
+// commits immediately: upload, point the row at the new object, then
+// best-effort delete the replaced one — the same order the meal/recipe
+// photo flows use, so a failure leaves at worst an orphaned object.
+function EditRow({
+  item,
+  stagger,
+}: {
+  item: Supply
+  stagger: { animationDelay: string }
+}) {
+  const { run } = useAppData()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [name, setName] = useState(item.name)
+  const [brand, setBrand] = useState(item.brand ?? '')
+  const [link, setLink] = useState(item.link ?? '')
+
+  const commitName = () => {
+    const next = name.trim()
+    if (next && next !== item.name) {
+      void run(() => api.updateSupply(item.id, { name: next }))
+    } else {
+      setName(item.name)
+    }
+  }
+  const commitBrand = () => {
+    const next = brand.trim() || null
+    if (next !== item.brand) {
+      void run(() => api.updateSupply(item.id, { brand: next }))
+    }
+  }
+  const commitLink = () => {
+    const next = link.trim() || null
+    if (next !== item.link) {
+      void run(() => api.updateSupply(item.id, { link: next }))
+    }
+  }
+
+  const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const replaced = item.photo_path
+    void run(async () => {
+      const path = await api.uploadSupplyPhoto(item.id, file)
+      await api.updateSupply(item.id, { photoPath: path })
+      if (replaced) {
+        await api.deleteSupplyPhotos([replaced]).catch(() => {})
+      }
+    })
+  }
+
+  const removePhoto = () => {
+    const removed = item.photo_path
+    void run(async () => {
+      await api.updateSupply(item.id, { photoPath: null })
+      if (removed) {
+        await api.deleteSupplyPhotos([removed]).catch(() => {})
+      }
+    })
+  }
+
+  return (
+    <li className="animate-fade-in px-4 py-3" style={stagger}>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="relative shrink-0"
+          title={item.photo_path ? `Change the photo for ${item.name}` : `Add a photo for ${item.name}`}
+          onClick={() => fileRef.current?.click()}
+        >
+          <Thumb item={item} sizeCls="size-11" iconSize={19} />
+          <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-[#086a50] text-white shadow">
+            <Camera size={11} aria-hidden="true" />
+          </span>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={onPhoto}
+          aria-label={`Photo for ${item.name}`}
+        />
+        <input
+          className={`${inputCls} min-w-0 flex-1`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commitName}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+          aria-label="Supply name"
+        />
+        {item.photo_path && (
+          <button
+            type="button"
+            className="shrink-0 text-slate-300 hover:text-red-500 dark:text-slate-600"
+            title={`Remove the photo for ${item.name}`}
+            onClick={removePhoto}
+          >
+            <ImageOff size={15} aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          className="shrink-0 text-slate-300 hover:text-red-500 dark:text-slate-600"
+          title={`Remove ${item.name}`}
+          onClick={() => void run(() => api.deleteSupply(item.id, item.photo_path))}
+        >
+          <Trash2 size={15} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="mt-2 space-y-2 pl-13">
+        <input
+          className={`${inputCls} w-full`}
+          value={brand}
+          placeholder="Exact brand item, e.g. Kleenex Ultra Soft 3-ply, 20 rolls"
+          onChange={(e) => setBrand(e.target.value)}
+          onBlur={commitBrand}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+          aria-label={`Brand for ${item.name}`}
+        />
+        <input
+          className={`${inputCls} w-full`}
+          value={link}
+          placeholder="Link to an online listing (optional)"
+          inputMode="url"
+          onChange={(e) => setLink(e.target.value)}
+          onBlur={commitLink}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+          aria-label={`Link for ${item.name}`}
+        />
+      </div>
+    </li>
+  )
+}

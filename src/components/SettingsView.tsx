@@ -3,6 +3,7 @@ import * as api from '../lib/api'
 import { useAppData } from '../hooks/useAppData'
 import { btnIconDanger, btnPrimary, btnSecondary, enterStagger, inputCls } from './ui'
 import { lock } from '../lib/pin'
+import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { DailyNotificationSection } from './DailyNotificationSection'
 import { StorageCleanupSection } from './StorageCleanupSection'
 import { InfoTooltip } from './InfoTooltip'
@@ -342,6 +343,8 @@ export function SettingsView() {
         </div>
       </section>
 
+      <SupplyCategoriesSection />
+
       <DailyNotificationSection />
 
       <StorageCleanupSection />
@@ -362,6 +365,186 @@ export function SettingsView() {
 
 const btnSaved =
   'rounded-lg bg-emerald-100 px-4 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+
+const catIconBtn =
+  'grid size-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-slate-600 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-500 dark:hover:text-slate-300'
+
+// Supply categories live here, in Settings — add, rename, reorder and
+// delete. Deleting a category deletes its supplies with it, after
+// confirmation. Unlike the item/unit sections above, changes apply
+// immediately rather than through the draft-and-save flow: each category
+// row commits its own rename on blur, and add/move/delete are single
+// actions. (This divergence is deliberate, settled during prototyping.)
+function SupplyCategoriesSection() {
+  const { supplyCategories, supplies, run } = useAppData()
+  const [newCategoryName, setNewCategoryName] = useState('')
+
+  const countFor = (id: string) => supplies.filter((s) => s.category_id === id).length
+
+  const add = () => {
+    const name = newCategoryName.trim()
+    if (!name) return
+    setNewCategoryName('')
+    void run(() => api.addSupplyCategory(name, supplyCategories.length))
+  }
+
+  const move = (index: number, dir: -1 | 1) => {
+    const ids = supplyCategories.map((c) => c.id)
+    const target = index + dir
+    if (target < 0 || target >= ids.length) return
+    ;[ids[index], ids[target]] = [ids[target], ids[index]]
+    void run(() => api.reorderSupplyCategories(ids))
+  }
+
+  const remove = (id: string, name: string) => {
+    const count = countFor(id)
+    const msg =
+      count > 0
+        ? `Delete the “${name}” category and its ${count} suppl${count === 1 ? 'y' : 'ies'}? This cannot be undone.`
+        : `Delete the empty “${name}” category?`
+    if (!confirm(msg)) return
+    const photoPaths = supplies
+      .filter((s) => s.category_id === id)
+      .map((s) => s.photo_path)
+    void run(() => api.deleteSupplyCategory(id, photoPaths))
+  }
+
+  return (
+    <section className="animate-fade-up" style={{ animationDelay: '150ms' }}>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        Supply categories
+        <InfoTooltip text="The groups on the Supplies page. Supplies themselves are added and edited from the pencil icon in each category on that page." />
+      </h2>
+
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="flex min-w-[200px] flex-1 flex-col gap-1">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            New category
+          </span>
+          <input
+            className={inputCls}
+            placeholder="e.g. Pets"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') add()
+            }}
+          />
+        </label>
+        <button type="button" className={btnPrimary} onClick={add}>
+          <span className="flex items-center gap-1.5">
+            <Plus size={15} aria-hidden="true" /> Add category
+          </span>
+        </button>
+      </div>
+
+      <div className="mt-6">
+        {supplyCategories.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
+            No supply categories yet. Add one above — it will appear on the
+            Supplies page.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {supplyCategories.map((cat, i) => (
+              <SupplyCategoryRow
+                key={cat.id}
+                name={cat.name}
+                count={countFor(cat.id)}
+                index={i}
+                isFirst={i === 0}
+                isLast={i === supplyCategories.length - 1}
+                onRename={(next) => {
+                  void run(() => api.renameSupplyCategory(cat.id, next))
+                }}
+                onMove={(dir) => move(i, dir)}
+                onRemove={() => remove(cat.id, cat.name)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function SupplyCategoryRow({
+  name,
+  count,
+  index,
+  isFirst,
+  isLast,
+  onRename,
+  onMove,
+  onRemove,
+}: {
+  name: string
+  count: number
+  index: number
+  isFirst: boolean
+  isLast: boolean
+  onRename: (name: string) => void
+  onMove: (dir: -1 | 1) => void
+  onRemove: () => void
+}) {
+  const [draft, setDraft] = useState(name)
+
+  const commit = () => {
+    const next = draft.trim()
+    if (next && next !== name) {
+      onRename(next)
+    } else {
+      setDraft(name)
+    }
+  }
+
+  return (
+    <li
+      className="animate-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page p-3"
+      style={enterStagger(1 + index, 40, 10)}
+    >
+      <input
+        className={`${inputCls} min-w-[160px] flex-1`}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+        }}
+        aria-label="Category name"
+      />
+      <span className="text-xs text-slate-400 dark:text-slate-500">
+        {count} item{count === 1 ? '' : 's'}
+      </span>
+      <button
+        type="button"
+        className={catIconBtn}
+        title={`Move ${name} up`}
+        disabled={isFirst}
+        onClick={() => onMove(-1)}
+      >
+        <ChevronUp size={15} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={catIconBtn}
+        title={`Move ${name} down`}
+        disabled={isLast}
+        onClick={() => onMove(1)}
+      >
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={`${catIconBtn} hover:text-red-500`}
+        title={`Delete ${name}`}
+        onClick={onRemove}
+      >
+        <Trash2 size={14} aria-hidden="true" />
+      </button>
+    </li>
+  )
+}
 
 function AllowedItemRow({
   item,

@@ -8,6 +8,8 @@ import type {
   Purchase,
   Recipe,
   StockEntry,
+  Supply,
+  SupplyCategory,
   Unit,
 } from '../lib/types'
 
@@ -21,6 +23,8 @@ export interface AppData {
   wishlist: MealWishlist[]
   untracked: MealUntracked[]
   recipes: Recipe[]
+  supplyCategories: SupplyCategory[]
+  supplies: Supply[]
   loading: boolean
   error: string | null
   refresh: () => Promise<void>

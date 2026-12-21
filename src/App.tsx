@@ -7,6 +7,7 @@ import { GroceriesView } from './components/GroceriesView'
 import { PlannerView } from './components/PlannerView'
 import { RecipesView } from './components/RecipesView'
 import { SettingsView } from './components/SettingsView'
+import { SuppliesView } from './components/SuppliesView'
 import { PinGate } from './components/PinGate'
 import { TopBar, type Tab } from './components/nav'
 
@@ -24,7 +25,7 @@ export default function App() {
 function initialTab(): Tab {
   try {
     const tab = new URLSearchParams(window.location.search).get('tab')
-    if (tab === 'planner' || tab === 'recipes' || tab === 'settings') return tab
+    if (tab === 'planner' || tab === 'recipes' || tab === 'settings' || tab === 'supplies') return tab
   } catch {
     // ignore unparseable URLs
   }
@@ -72,6 +73,7 @@ function Shell() {
             )}
             {tab === 'planner' && <PlannerView showToday={showToday} onToggleToday={() => setShowToday(!showToday)} />}
             {tab === 'recipes' && <RecipesView />}
+            {tab === 'supplies' && <SuppliesView />}
             {tab === 'settings' && <SettingsView />}
           </>
         )}

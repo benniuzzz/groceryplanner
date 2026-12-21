@@ -11,6 +11,8 @@ import type {
   PushSettings,
   Recipe,
   StockEntry,
+  Supply,
+  SupplyCategory,
   Unit,
 } from './types'
 
@@ -681,6 +683,145 @@ export async function purchaseWishlist(
     p_cost: cost,
   })
   if (error) throw error
+}
+
+// ── Supplies ────────────────────────────────────────────────────────────────
+// The Supplies tab's have-it / need-it checklist. Categories and items are
+// entirely user-created (the tables ship empty); ordering is by sort_order,
+// which the client rewrites wholesale on reorder.
+
+export async function fetchSupplyCategories(): Promise<SupplyCategory[]> {
+  const { data, error } = await supabase
+    .from('supply_categories')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return data as SupplyCategory[]
+}
+
+export async function fetchSupplies(): Promise<Supply[]> {
+  const { data, error } = await supabase
+    .from('supplies')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return data as Supply[]
+}
+
+export async function addSupplyCategory(
+  name: string,
+  sortOrder: number,
+): Promise<void> {
+  const { error } = await supabase
+    .from('supply_categories')
+    .insert({ name, sort_order: sortOrder })
+  if (error) throw error
+}
+
+export async function renameSupplyCategory(
+  id: string,
+  name: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('supply_categories')
+    .update({ name })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function reorderSupplyCategories(
+  orderedIds: string[],
+): Promise<void> {
+  for (const [index, id] of orderedIds.entries()) {
+    const { error } = await supabase
+      .from('supply_categories')
+      .update({ sort_order: index })
+      .eq('id', id)
+    if (error) throw error
+  }
+}
+
+// Deleting a category cascades its supply rows away in the database; their
+// photo objects are removed afterwards (rows first, mirroring deleteMeal, so
+// a failed storage call only leaves orphans, never dangling photo_paths).
+export async function deleteSupplyCategory(
+  id: string,
+  photoPaths: (string | null | undefined)[],
+): Promise<void> {
+  const { error } = await supabase.from('supply_categories').delete().eq('id', id)
+  if (error) throw error
+  await deleteSupplyPhotos(photoPaths)
+}
+
+export async function addSupply(
+  categoryId: string,
+  name: string,
+  sortOrder: number,
+): Promise<void> {
+  const { error } = await supabase
+    .from('supplies')
+    .insert({ category_id: categoryId, name, sort_order: sortOrder, need: true })
+  if (error) throw error
+}
+
+export interface SupplyPatch {
+  name?: string
+  need?: boolean
+  brand?: string | null
+  link?: string | null
+  photoPath?: string | null
+}
+
+export async function updateSupply(id: string, patch: SupplyPatch): Promise<void> {
+  const update: Record<string, string | boolean | null> = {}
+  if (patch.name !== undefined) update.name = patch.name
+  if (patch.need !== undefined) update.need = patch.need
+  if (patch.brand !== undefined) update.brand = patch.brand
+  if (patch.link !== undefined) update.link = patch.link
+  if (patch.photoPath !== undefined) update.photo_path = patch.photoPath
+  const { error } = await supabase.from('supplies').update(update).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteSupply(
+  id: string,
+  photoPath?: string | null,
+): Promise<void> {
+  const { error } = await supabase.from('supplies').delete().eq('id', id)
+  if (error) throw error
+  await deleteSupplyPhotos([photoPath])
+}
+
+const SUPPLY_PHOTO_BUCKET = 'supply-photos'
+
+// Same upload contract as uploadPhoto (compress client-side, public bucket,
+// owner-id folder, timestamped name) for supply thumbnails.
+export async function uploadSupplyPhoto(
+  supplyId: string,
+  file: File,
+): Promise<string> {
+  const blob = await compressImage(file)
+  const path = `${supplyId}/${Date.now()}.jpg`
+  const { error } = await supabase.storage
+    .from(SUPPLY_PHOTO_BUCKET)
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: true })
+  if (error) throw error
+  return path
+}
+
+export async function deleteSupplyPhotos(
+  paths: (string | null | undefined)[],
+): Promise<void> {
+  const unique = [...new Set(paths.filter((p): p is string => Boolean(p)))]
+  if (unique.length === 0) return
+  const { error } = await supabase.storage.from(SUPPLY_PHOTO_BUCKET).remove(unique)
+  if (error) throw error
+}
+
+export function supplyPhotoUrl(path: string): string {
+  return supabase.storage.from(SUPPLY_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl
 }
 
 export async function fetchPushSettings(): Promise<PushSettings> {

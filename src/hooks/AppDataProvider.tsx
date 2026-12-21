@@ -9,6 +9,8 @@ import type {
   Purchase,
   Recipe,
   StockEntry,
+  Supply,
+  SupplyCategory,
   Unit,
 } from '../lib/types'
 import { DataContext } from './DataContext'
@@ -23,6 +25,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [wishlist, setWishlist] = useState<MealWishlist[]>([])
   const [untracked, setUntracked] = useState<MealUntracked[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [supplyCategories, setSupplyCategories] = useState<SupplyCategory[]>([])
+  const [supplies, setSupplies] = useState<Supply[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,6 +42,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         wishlistData,
         untrackedData,
         recipesData,
+        supplyCategoriesData,
+        suppliesData,
       ] = await Promise.all([
         api.fetchAllowedItems(),
         api.fetchUnits(),
@@ -48,6 +54,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         api.fetchMealWishlist(),
         api.fetchMealUntracked(),
         api.fetchRecipes(),
+        api.fetchSupplyCategories(),
+        api.fetchSupplies(),
       ])
       setAllowedItems(allowedData)
       setUnits(unitsData)
@@ -58,6 +66,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setWishlist(wishlistData)
       setUntracked(untrackedData)
       setRecipes(recipesData)
+      setSupplyCategories(supplyCategoriesData)
+      setSupplies(suppliesData)
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load data')
@@ -86,7 +96,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider
-        value={{ allowedItems, units, entries, purchases, meals, allocations, wishlist, untracked, recipes, loading, error, refresh, run }}
+        value={{ allowedItems, units, entries, purchases, meals, allocations, wishlist, untracked, recipes, supplyCategories, supplies, loading, error, refresh, run }}
     >
       {children}
     </DataContext.Provider>
