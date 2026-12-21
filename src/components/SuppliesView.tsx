@@ -88,6 +88,27 @@ function StatusSwitch({ item }: { item: Supply }) {
 export function SuppliesView() {
   const { supplyCategories, supplies } = useAppData()
   const [editingId, setEditingId] = useState<string | null>(null)
+  // Catalogue categories are collapsible and start collapsed (Yancong,
+  // 2026-12-22): the catalogue reads as a compact index until a category
+  // is opened. Editing a category always expands it first.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())
+
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const toggleEdit = (id: string) => {
+    if (editingId === id) {
+      setEditingId(null)
+    } else {
+      setEditingId(id)
+      setExpandedIds((prev) => new Set(prev).add(id))
+    }
+  }
 
   const shoppingList = useMemo(() => supplies.filter((i) => i.need), [supplies])
   const groups = useMemo(
@@ -146,10 +167,10 @@ export function SuppliesView() {
                 category={group.category}
                 groupIndex={gi}
                 first={gi === 0}
+                expanded={expandedIds.has(group.category.id)}
+                onToggleExpand={() => toggleExpanded(group.category.id)}
                 editing={editingId === group.category.id}
-                onToggleEdit={() =>
-                  setEditingId((prev) => (prev === group.category.id ? null : group.category.id))
-                }
+                onToggleEdit={() => toggleEdit(group.category.id)}
               />
             ))}
           </div>
@@ -233,12 +254,16 @@ function CategoryGroup({
   category,
   groupIndex,
   first,
+  expanded,
+  onToggleExpand,
   editing,
   onToggleEdit,
 }: {
   category: SupplyCategory
   groupIndex: number
   first: boolean
+  expanded: boolean
+  onToggleExpand: () => void
   editing: boolean
   onToggleEdit: () => void
 }) {
@@ -256,9 +281,20 @@ function CategoryGroup({
   return (
     <section className={first ? '' : 'border-t border-line'}>
       <div className="flex items-center justify-between gap-2 bg-soft/60 px-4 py-2.5">
-        <h4 className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-          <SprayCan size={16} className="text-accent" aria-hidden="true" /> {category.name}
-        </h4>
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          aria-expanded={expanded}
+          onClick={onToggleExpand}
+        >
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+            className={`shrink-0 text-slate-400 transition-transform ${expanded ? '' : '-rotate-90'}`}
+          />
+          <SprayCan size={16} className="shrink-0 text-accent" aria-hidden="true" />
+          <h4 className="truncate text-[15px] font-bold tracking-tight">{category.name}</h4>
+        </button>
         <button
           type="button"
           className={`grid size-7 place-items-center rounded-lg ${
@@ -278,6 +314,8 @@ function CategoryGroup({
         </button>
       </div>
 
+      {expanded && (
+        <>
       {editing && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-4">
           <input
@@ -342,6 +380,8 @@ function CategoryGroup({
             ),
           )}
         </ul>
+      )}
+        </>
       )}
     </section>
   )
