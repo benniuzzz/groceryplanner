@@ -26,10 +26,10 @@ import type { Supply, SupplyCategory } from '../lib/types'
 // Each catalogue row carries one control: an icon-only "add to shopping
 // list" button on the right. Tapping it marks the item as needed; while the
 // item is on the list the button sits greyed out and disabled. Tapping the
-// row itself does nothing. "Need it" items collect into the shopping list: a
-// list (not chips) where each row expands to show the item's details, with
-// a "bought" button that flips the item back to Have it and removes it from
-// the list. Categories themselves are configured in Settings (gear icon).
+// row itself does nothing. Items on the list collect into the shopping list:
+// a list (not chips) where each row expands to show the item's details, with
+// a "bought" button that takes the item off the list again. Categories
+// themselves are configured in Settings (gear icon).
 // Adding and editing supplies happens per category, through the small
 // pencil icon in each category header. Each item can carry optional
 // reference details: a thumbnail the user uploads himself, the exact brand
@@ -147,7 +147,7 @@ export function SuppliesView() {
         <div className="panel-heading">
           <h3>
             <ShoppingCart /> Shopping list
-            <InfoTooltip text="Tap an item to see its details. Tap the tick button once you've bought it — it flips back to “Have it”." />
+            <InfoTooltip text="Tap an item to see its details. Tap the tick button once you've bought it — it leaves the list, and its cart button in the catalogue below becomes active again." />
           </h3>
           <span className="text-sm text-muted">
             {shoppingList.length} item{shoppingList.length === 1 ? '' : 's'} to buy
