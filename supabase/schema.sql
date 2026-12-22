@@ -277,7 +277,7 @@ create table if not exists supplies (
   id uuid primary key default gen_random_uuid(),
   category_id uuid not null references supply_categories(id) on delete cascade,
   name text not null,
-  need boolean not null default true,
+  need boolean not null default false,
   brand text,
   link text,
   photo_path text,

@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   ShoppingCart,
+  ShoppingCartPlus,
   SprayCan,
   Trash2,
 } from 'lucide-react'
@@ -22,9 +23,10 @@ import type { Supply, SupplyCategory } from '../lib/types'
 
 // The Supplies tab has two distinct sections: the Shopping list, and below
 // it the Supplies catalogue, which contains all the configured categories.
-// Status is shown and flipped by one control only: a switch on the right of
-// each catalogue row (on/green = Have it, off = Need it); tapping the row
-// itself does nothing. "Need it" items collect into the shopping list: a
+// Each catalogue row carries one control: an icon-only "add to shopping
+// list" button on the right. Tapping it marks the item as needed; while the
+// item is on the list the button sits greyed out and disabled. Tapping the
+// row itself does nothing. "Need it" items collect into the shopping list: a
 // list (not chips) where each row expands to show the item's details, with
 // a "bought" button that flips the item back to Have it and removes it from
 // the list. Categories themselves are configured in Settings (gear icon).
@@ -76,26 +78,30 @@ function Thumb({
   )
 }
 
-function StatusSwitch({ item }: { item: Supply }) {
+function AddToListButton({ item }: { item: Supply }) {
   const { run } = useAppData()
-  const have = !item.need
+  if (item.need) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label={`${item.name} is already on the shopping list`}
+        title="Already on the shopping list"
+        className="grid size-8 shrink-0 cursor-default place-items-center rounded-lg text-slate-300 dark:text-slate-600"
+      >
+        <ShoppingCartPlus size={18} aria-hidden="true" />
+      </button>
+    )
+  }
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={have}
-      aria-label={`${item.name}: ${have ? 'have it' : 'need it'}. Tap to mark as ${have ? 'need it' : 'have it'}.`}
-      title={have ? 'Have it — tap to mark as Need it' : 'Need it — tap to mark as Have it'}
-      onClick={() => void run(() => api.updateSupply(item.id, { need: !item.need }))}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        have ? 'bg-emerald-600' : 'bg-rose-300 dark:bg-rose-800'
-      }`}
+      aria-label={`Add ${item.name} to the shopping list`}
+      title="Add to the shopping list"
+      onClick={() => void run(() => api.updateSupply(item.id, { need: true }))}
+      className="grid size-8 shrink-0 place-items-center rounded-lg text-emerald-600 hover:bg-soft hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
     >
-      <span
-        className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
-          have ? 'left-[22px]' : 'left-0.5'
-        }`}
-      />
+      <ShoppingCartPlus size={18} aria-hidden="true" />
     </button>
   )
 }
@@ -150,7 +156,7 @@ export function SuppliesView() {
         <div className="p-4">
           {shoppingList.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
-              Nothing to buy. Flip an item's switch below when you run out.
+              Nothing to buy. Tap the cart button on an item below when you run out.
             </p>
           ) : (
             <ul className="divide-y divide-line rounded-xl border border-line">
@@ -165,8 +171,8 @@ export function SuppliesView() {
       <section className="grocery-panel">
         <div className="panel-heading">
           <h3>
-            <Library /> Supplies catalogue
-            <InfoTooltip text="Categories are managed in Settings (the gear icon at the top). Add or edit supplies with the pencil icon in each category. Flip a switch when you run out of something — it joins the shopping list." />
+            <Library /> Catalogue
+            <InfoTooltip text="Categories are managed in Settings (the gear icon at the top). Add or edit supplies with the pencil icon in each category. Tap the cart button on an item when you run out of it — it joins the shopping list." />
           </h3>
         </div>
         {groups.length === 0 ? (
@@ -406,7 +412,7 @@ function CategoryGroup({
                     <ExternalLink size={15} aria-hidden="true" />
                   </a>
                 )}
-                <StatusSwitch item={item} />
+                <AddToListButton item={item} />
               </li>
             ),
           )}

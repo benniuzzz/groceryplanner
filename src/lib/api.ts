@@ -762,7 +762,7 @@ export async function addSupply(
 ): Promise<void> {
   const { error } = await supabase
     .from('supplies')
-    .insert({ category_id: categoryId, name, sort_order: sortOrder, need: true })
+    .insert({ category_id: categoryId, name, sort_order: sortOrder, need: false })
   if (error) throw error
 }
 
