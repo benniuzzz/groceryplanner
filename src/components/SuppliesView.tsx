@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { btnPrimary, enterStagger, inputCls } from './ui'
 import { InfoTooltip } from './InfoTooltip'
+import PhotoViewer from './PhotoViewer'
 import { useAppData } from '../hooks/useAppData'
 import * as api from '../lib/api'
 import type { Supply, SupplyCategory } from '../lib/types'
@@ -37,18 +38,32 @@ function Thumb({
   item,
   sizeCls,
   iconSize,
+  onView,
 }: {
   item: Supply
   sizeCls: string
   iconSize: number
+  onView?: () => void
 }) {
   if (item.photo_path) {
-    return (
+    const img = (
       <img
         src={api.supplyPhotoUrl(item.photo_path)}
         alt=""
         className={`${sizeCls} shrink-0 rounded-lg border border-line object-cover`}
       />
+    )
+    if (!onView) return img
+    return (
+      <button
+        type="button"
+        className="shrink-0 rounded-lg"
+        title={`View the photo for ${item.name}`}
+        aria-label={`View the photo for ${item.name}`}
+        onClick={onView}
+      >
+        {img}
+      </button>
     )
   }
   return (
@@ -269,6 +284,9 @@ function CategoryGroup({
 }) {
   const { supplies, run } = useAppData()
   const [newName, setNewName] = useState('')
+  // Tapping a catalogue thumbnail (outside edit mode) opens the shared
+  // full-screen photo viewer, same as meal and recipe photos.
+  const [viewerPhoto, setViewerPhoto] = useState<{ src: string; alt: string } | null>(null)
   const list = supplies.filter((i) => i.category_id === category.id)
 
   const add = () => {
@@ -356,7 +374,20 @@ function CategoryGroup({
                 className="animate-fade-in flex items-center gap-3 px-4 py-3"
                 style={enterStagger(groupIndex * 4 + i, 25, 12)}
               >
-                <Thumb item={item} sizeCls="size-10" iconSize={17} />
+                <Thumb
+                  item={item}
+                  sizeCls="size-10"
+                  iconSize={17}
+                  onView={
+                    item.photo_path
+                      ? () =>
+                          setViewerPhoto({
+                            src: api.supplyPhotoUrl(item.photo_path!),
+                            alt: item.name,
+                          })
+                      : undefined
+                  }
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{item.name}</span>
                   {item.brand && (
@@ -382,6 +413,13 @@ function CategoryGroup({
         </ul>
       )}
         </>
+      )}
+      {viewerPhoto && (
+        <PhotoViewer
+          src={viewerPhoto.src}
+          alt={viewerPhoto.alt}
+          onClose={() => setViewerPhoto(null)}
+        />
       )}
     </section>
   )
