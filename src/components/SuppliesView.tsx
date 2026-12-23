@@ -540,7 +540,10 @@ function EditRow({
           type="button"
           className="shrink-0 text-slate-300 hover:text-red-500 dark:text-slate-600"
           title={`Remove ${item.name}`}
-          onClick={() => void run(() => api.deleteSupply(item.id, item.photo_path))}
+          onClick={() => {
+            if (!confirm(`Delete “${item.name}” from the catalogue? This cannot be undone.`)) return
+            void run(() => api.deleteSupply(item.id, item.photo_path))
+          }}
         >
           <Trash2 size={15} aria-hidden="true" />
         </button>
