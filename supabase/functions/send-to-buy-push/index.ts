@@ -1,9 +1,18 @@
-// Send the daily meal-plan web push to every registered device.
+// Send the daily to-buy reminder web push to every registered device.
 //
 // Triggered every 15 minutes by the pg_cron job installed via
-// supabase/schema.sql; claim_daily_meal_plan() decides inside this function
-// whether a send is actually due (timezone-aware, once per day). The Settings
-// view's "Send test" button calls the same endpoint with { force: true }.
+// supabase/schema.sql; claim_daily_to_buy() decides inside this function
+// whether a send is actually due (timezone-aware, once per day, only while
+// something is unbought). The Settings view's "Send test" button calls the
+// same endpoint with { force: true }.
+//
+// Reliability contract (the meal-plan version this replaces got all three
+// wrong): sends go out at high urgency with a 12-hour TTL so the push can
+// wake a dozing phone but never lands a day late; the day is stamped sent
+// (mark_to_buy_sent) only after at least one device accepted the push, so
+// a failed attempt is retried by a later cron tick; and every attempt is
+// recorded in push_send_log so failures are visible in Settings instead of
+// looking exactly like successes.
 //
 // Required secrets (supabase secrets set ...):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  - npx web-push generate-vapid-keys
@@ -13,13 +22,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
-interface PlanMeal {
+interface GroceryItem {
   name: string
-  slot: 'breakfast' | 'lunch' | 'dinner'
-  meal_time: string | null
-  people: number | null
-  recipe_url: string | null
-  remarks: string | null
+  quantity: number
+  unit: string
+}
+
+interface SupplyItem {
+  name: string
+  brand: string | null
+  category: string
 }
 
 interface ClaimResult {
@@ -27,13 +39,8 @@ interface ClaimResult {
   reason?: string
   date?: string
   weekday?: string
-  meals?: PlanMeal[]
-}
-
-const SLOT_LABELS: Record<PlanMeal['slot'], string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
+  groceries?: GroceryItem[]
+  supplies?: SupplyItem[]
 }
 
 const MONTHS = [
@@ -41,52 +48,56 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
-function formatTime12(hhmm: string): string {
-  const [hStr, mStr] = hhmm.split(':')
-  const h = Number(hStr)
-  const period = h >= 12 ? 'PM' : 'AM'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${mStr} ${period}`
+// Item lines shown in the notification body; anything beyond this is
+// summarised as "+N more" — the full list is one tap away in the app.
+const MAX_ITEM_LINES = 10
+
+function formatQuantity(qty: number): string {
+  return Number.isInteger(qty) ? String(qty) : String(Math.round(qty * 100) / 100)
 }
 
-function detailsLabel(meal: PlanMeal): string | null {
-  const parts: string[] = []
-  if (meal.meal_time) parts.push(formatTime12(meal.meal_time))
-  if (meal.people != null) {
-    parts.push(`${meal.people} ${meal.people === 1 ? 'person' : 'people'}`)
-  }
-  return parts.length > 0 ? parts.join(' · ') : null
-}
-
-function buildBody(date: string, meals: PlanMeal[]): { title: string; body: string } {
-  const [y, m, d] = date.split('-').map(Number)
-  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-  const weekdayLong = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? ''
+function buildBody(
+  claim: ClaimResult,
+  force: boolean,
+): { title: string; body: string } {
+  const [y, m, d] = (claim.date ?? '').split('-').map(Number)
   const month = MONTHS[(m ?? 1) - 1] ?? ''
-  const title = `Today \u00B7 ${weekdayLong} ${d} ${month}`
+  const title = `To buy \u00B7 ${claim.weekday ?? ''} ${d} ${month}`
+  void y
 
-  const lines: string[] = []
-  for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
-    const slotMeals = meals.filter((me) => me.slot === slot)
-    if (slotMeals.length === 0) continue
-    for (const meal of slotMeals) {
-      const details = detailsLabel(meal)
-      const suffix = details ? ` (${details})` : ''
-      lines.push(`${SLOT_LABELS[slot]}: ${meal.name}${suffix}`)
-      if (meal.recipe_url) {
-        lines.push(`  Recipe: ${meal.recipe_url}`)
-      }
-      if (meal.remarks) {
-        const note = meal.remarks.replace(/\s+/g, ' ').trim()
-        lines.push(`  Notes: ${note.length > 80 ? `${note.slice(0, 79)}\u2026` : note}`)
-      }
+  const groceries = claim.groceries ?? []
+  const supplies = claim.supplies ?? []
+  if (groceries.length === 0 && supplies.length === 0) {
+    return {
+      title,
+      body: force
+        ? 'Test notification \u2014 nothing is on your to-buy list right now.'
+        : 'Nothing to buy.',
     }
   }
 
-  return {
-    title,
-    body: lines.length > 0 ? lines.join('\n') : `No meals planned for ${weekdayLong}.`,
+  const lines: string[] = []
+  let shown = 0
+  const total = groceries.length + supplies.length
+  if (groceries.length > 0) {
+    lines.push(`Groceries (${groceries.length})`)
+    for (const g of groceries) {
+      if (shown >= MAX_ITEM_LINES) break
+      lines.push(`\u2022 ${g.name} \u2014 ${formatQuantity(g.quantity)} ${g.unit}`)
+      shown += 1
+    }
   }
+  if (supplies.length > 0) {
+    lines.push(`Supplies (${supplies.length})`)
+    for (const s of supplies) {
+      if (shown >= MAX_ITEM_LINES) break
+      lines.push(`\u2022 ${s.name}${s.brand ? ` (${s.brand})` : ''}`)
+      shown += 1
+    }
+  }
+  if (total > shown) lines.push(`+${total - shown} more`)
+
+  return { title, body: lines.join('\n') }
 }
 
 function allowed(req: Request): boolean {
@@ -123,6 +134,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     // treat unparseable bodies as a normal (non-forced) trigger
   }
+  const trigger = force ? 'test' : 'schedule'
 
   webpush.setVapidDetails(
     Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com',
@@ -135,11 +147,24 @@ Deno.serve(async (req: Request) => {
     Deno.env.get('SUPABASE_ANON_KEY')!,
   )
 
+  // Best-effort: a failed log write must never fail the send itself.
+  const logAttempt = async (
+    sent: number,
+    expired: number,
+    error: string | null,
+  ): Promise<void> => {
+    const { error: logError } = await supabase
+      .from('push_send_log')
+      .insert({ trigger, sent, expired, error })
+    if (logError) console.error('failed to write push_send_log', logError.message)
+  }
+
   const { data: claimed, error: claimError } = await supabase.rpc(
-    'claim_daily_meal_plan',
+    'claim_daily_to_buy',
     { p_force: force },
   )
   if (claimError) {
+    await logAttempt(0, 0, `claim failed: ${claimError.message}`)
     return new Response(
       JSON.stringify({ error: `claim failed: ${claimError.message}` }),
       { status: 500, headers: { ...cors, 'content-type': 'application/json' } },
@@ -157,16 +182,18 @@ Deno.serve(async (req: Request) => {
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth')
   if (subsError) {
+    await logAttempt(0, 0, `subscription fetch failed: ${subsError.message}`)
     return new Response(
       JSON.stringify({ error: `subscription fetch failed: ${subsError.message}` }),
       { status: 500, headers: { ...cors, 'content-type': 'application/json' } },
     )
   }
 
-  const { title, body } = buildBody(claim.date ?? '', claim.meals ?? [])
+  const { title, body } = buildBody(claim, force)
   let sent = 0
   const expired: string[] = []
   const alive: string[] = []
+  let firstError: string | null = null
 
   await Promise.all(
     (subs ?? []).map(async (sub) => {
@@ -174,13 +201,19 @@ Deno.serve(async (req: Request) => {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           JSON.stringify({ title, body }),
+          { urgency: 'high', TTL: 43200 },
         )
         sent += 1
         alive.push(sub.endpoint)
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode
         if (status === 404 || status === 410) expired.push(sub.endpoint)
-        else console.error('push failed', sub.endpoint, err)
+        else {
+          if (!firstError) {
+            firstError = err instanceof Error ? err.message : String(err)
+          }
+          console.error('push failed', sub.endpoint, err)
+        }
       }
     }),
   )
@@ -198,6 +231,20 @@ Deno.serve(async (req: Request) => {
   if (expired.length > 0) {
     await supabase.from('push_subscriptions').delete().in('endpoint', expired)
   }
+
+  // Claim-after-send: only a delivered scheduled reminder consumes the day.
+  // Test sends never do (the old function's force semantics, kept).
+  if (sent > 0 && !force) {
+    const { error: markError } = await supabase.rpc('mark_to_buy_sent')
+    if (markError) console.error('failed to mark day sent', markError.message)
+  }
+
+  let attemptError: string | null = null
+  if ((subs ?? []).length === 0) attemptError = 'no registered devices'
+  else if (sent === 0) {
+    attemptError = `all ${(subs ?? []).length} sends failed${firstError ? `: ${firstError}` : ''}`
+  }
+  await logAttempt(sent, expired.length, attemptError)
 
   return new Response(
     JSON.stringify({ sent, expired: expired.length, title, body }),

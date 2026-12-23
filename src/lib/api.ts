@@ -8,6 +8,7 @@ import type {
   MealUntracked,
   MealWishlist,
   Purchase,
+  PushSendLog,
   PushSettings,
   Recipe,
   StockEntry,
@@ -827,11 +828,26 @@ export function supplyPhotoUrl(path: string): string {
 export async function fetchPushSettings(): Promise<PushSettings> {
   const { data, error } = await supabase
     .from('push_settings')
-    .select('enabled, time, timezone, last_sent_on')
+    .select('enabled, time, timezone, last_sent_on, last_attempt_at')
     .eq('id', true)
     .single()
   if (error) throw error
   return data as PushSettings
+}
+
+// The most recent send attempt, for the Settings "last send" line. Null
+// until the first attempt has been logged (or while the schema update that
+// adds push_send_log has not been applied yet — callers treat a failed
+// fetch as "no history" rather than an error).
+export async function fetchLatestPushSendLog(): Promise<PushSendLog | null> {
+  const { data, error } = await supabase
+    .from('push_send_log')
+    .select('id, attempted_at, trigger, sent, expired, error')
+    .order('attempted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+  return data as PushSendLog | null
 }
 
 export async function savePushSettings(
@@ -891,7 +907,7 @@ export async function countPushSubscriptions(): Promise<number> {
 }
 
 export async function sendTestPush(): Promise<{ sent: number }> {
-  const res = await fetch(`${supabaseUrl}/functions/v1/send-meal-push`, {
+  const res = await fetch(`${supabaseUrl}/functions/v1/send-to-buy-push`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',

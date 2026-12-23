@@ -25,7 +25,7 @@ export default function App() {
 function initialTab(): Tab {
   try {
     const tab = new URLSearchParams(window.location.search).get('tab')
-    if (tab === 'planner' || tab === 'recipes' || tab === 'settings' || tab === 'supplies') return tab
+    if (tab === 'groceries' || tab === 'planner' || tab === 'recipes' || tab === 'settings' || tab === 'supplies') return tab
   } catch {
     // ignore unparseable URLs
   }

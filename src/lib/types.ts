@@ -132,6 +132,16 @@ export interface PushSettings {
   time: string
   timezone: string
   last_sent_on: string | null
+  last_attempt_at: string | null
+}
+
+export interface PushSendLog {
+  id: number
+  attempted_at: string
+  trigger: 'schedule' | 'test'
+  sent: number
+  expired: number
+  error: string | null
 }
 
 export interface InventoryRow {

@@ -24,7 +24,7 @@ Prerequisites: Node 22+ and npm.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In the dashboard, enable the **pg_cron** extension (Database → Extensions). This must be done before the next step, as pg_cron cannot be created from the SQL editor.
-3. Open the **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it. This creates all tables, RPC functions, RLS policies, storage bucket, and the two pg_cron jobs (`daily-meal-push` every 15 minutes, `grocery-maintenance` nightly at 04:17 UTC).
+3. Open the **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it. This creates all tables, RPC functions, RLS policies, storage bucket, and the two pg_cron jobs (`daily-to-buy-push` every 15 minutes, `grocery-maintenance` nightly at 04:17 UTC).
 
 ### 2. Configure environment variables
 
@@ -46,12 +46,12 @@ npm run dev
 
 ## Daily push notifications (optional)
 
-The notification feature needs the `send-meal-push` Edge Function and VAPID keys:
+The notification feature needs the `send-to-buy-push` Edge Function and VAPID keys:
 
 1. Generate a VAPID key pair: `npx web-push generate-vapid-keys`.
 2. Deploy the Edge Function with the [Supabase CLI](https://supabase.com/docs/guides/functions) and set its secrets:
    ```sh
-   supabase functions deploy send-meal-push
+   supabase functions deploy send-to-buy-push
    supabase secrets set \
      VAPID_PUBLIC_KEY=<public key> \
      VAPID_PRIVATE_KEY=<private key> \
@@ -59,8 +59,8 @@ The notification feature needs the `send-meal-push` Edge Function and VAPID keys
      PUSH_ALLOWED_KEY=<same publishable key as the app>
    ```
 3. Set `VITE_VAPID_PUBLIC_KEY` in the app's env (`.env.local` / `.env.production`) to the same public key.
-4. The `daily-meal-push` pg_cron job installed by `schema.sql` wakes the function every 15 minutes. In your own project, replace the function URL and publishable key embedded in that job's `net.http_post` call (bottom of `schema.sql`) with your own values, then re-run the file.
-5. Enable notifications in the app: Settings → daily notification toggle. Use "Send test" to verify delivery without waiting for the schedule.
+4. The `daily-to-buy-push` pg_cron job installed by `schema.sql` wakes the function every 15 minutes. In your own project, replace the function URL and publishable key embedded in that job's `net.http_post` call (bottom of `schema.sql`) with your own values, then re-run the file.
+5. Enable notifications in the app: Settings → to-buy reminder toggle. Use "Send test" to verify delivery without waiting for the schedule.
 
 ## Scripts
 

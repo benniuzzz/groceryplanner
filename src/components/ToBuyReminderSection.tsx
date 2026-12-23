@@ -2,17 +2,34 @@ import { useCallback, useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import * as push from '../lib/push'
 import { useAppData } from '../hooks/useAppData'
-import type { PushSettings } from '../lib/types'
+import type { PushSendLog, PushSettings } from '../lib/types'
 import { btnDanger, btnPrimary, enterStagger } from './ui'
 import { InfoTooltip } from './InfoTooltip'
 import { TimePicker } from './TimePicker'
 
-export function DailyNotificationSection() {
-  const { run } = useAppData()
+function formatAttempt(iso: string, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: timezone,
+    }).format(new Date(iso))
+  } catch {
+    return new Date(iso).toLocaleString()
+  }
+}
+
+export function ToBuyReminderSection() {
+  const { run, wishlist, supplies } = useAppData()
   const [settings, setSettings] = useState<PushSettings | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
   const [deviceCount, setDeviceCount] = useState<number | null>(null)
+  const [lastLog, setLastLog] = useState<PushSendLog | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -25,16 +42,20 @@ export function DailyNotificationSection() {
 
   const reload = useCallback(async () => {
     try {
-      const [s, count] = await Promise.all([
+      const [s, count, log] = await Promise.all([
         api.fetchPushSettings(),
         api.countPushSubscriptions(),
+        // The log table arrives with the same schema update as the rest of
+        // this feature; until then a failed fetch just means "no history".
+        api.fetchLatestPushSendLog().catch(() => null),
       ])
       setSettings(s)
       setTime(s.time)
       setDeviceCount(count)
+      setLastLog(log)
       setLoadError(null)
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Failed to load notification settings.')
+      setLoadError(e instanceof Error ? e.message : 'Failed to load reminder settings.')
     }
   }, [])
 
@@ -44,7 +65,7 @@ export function DailyNotificationSection() {
 
   const save = async (): Promise<boolean> => {
     if (!time) {
-      setError('Pick a time for the notification.')
+      setError('Pick a time for the reminder.')
       return false
     }
     setError(null)
@@ -73,7 +94,7 @@ export function DailyNotificationSection() {
         }
       }
       if (!time) {
-        setError('Pick a time for the notification.')
+        setError('Pick a time for the reminder.')
         return
       }
       const ok = await run(async () => {
@@ -87,8 +108,8 @@ export function DailyNotificationSection() {
       if (ok) {
         setNotice(
           next
-            ? `Daily notification on. This device is registered; other devices need to enable it too.`
-            : 'Daily notification off. This device was unregistered.',
+            ? `To-buy reminder on. This device is registered; other devices need to enable it too.`
+            : 'To-buy reminder off. This device was unregistered.',
         )
         await reload()
       }
@@ -107,6 +128,7 @@ export function DailyNotificationSection() {
     try {
       const { sent } = await api.sendTestPush()
       setNotice(sent > 0 ? `Test sent to ${sent} device${sent === 1 ? '' : 's'}.` : 'No registered devices received the test — enable the toggle first.')
+      await reload()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Test notification failed.')
     } finally {
@@ -140,7 +162,7 @@ export function DailyNotificationSection() {
         })
       })
       if (ok) {
-        setNotice('All devices unregistered and the daily notification switched off.')
+        setNotice('All devices unregistered and the to-buy reminder switched off.')
         await reload()
       }
     } catch (e) {
@@ -155,15 +177,20 @@ export function DailyNotificationSection() {
     ? 'Time changed — press Save to apply it.'
     : null
 
+  // What the reminder would list right now, counted the same way the push
+  // itself counts: groceries grouped per item, supplies flagged as needed.
+  const groceryCount = new Set(wishlist.map((w) => w.allowed_item_id)).size
+  const supplyCount = supplies.filter((s) => s.need).length
+
   if (loadError) {
     return (
       <section className="animate-fade-up">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          Daily meal notification
+          To-buy reminder
         </h2>
         <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
           {loadError} Run the updated supabase/schema.sql to create the
-          notification tables.
+          reminder tables.
         </p>
       </section>
     )
@@ -179,8 +206,8 @@ export function DailyNotificationSection() {
       style={{ animationDelay: '200ms' }}
     >
       <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-        Daily meal notification
-        <InfoTooltip text="Every morning at the chosen time, installed phones get a push with that day's meals (Breakfast/Lunch/Dinner). Enable it on each device you want to notify." />
+        To-buy reminder
+        <InfoTooltip text="Every day at the chosen time, registered phones get a push listing what's still to buy — groceries from the To-Buy List and supplies marked as needed. Nothing is sent when the list is empty; if items are added later that day, the reminder fires then instead." />
       </h2>
 
       {!supported && (
@@ -197,7 +224,7 @@ export function DailyNotificationSection() {
             type="button"
             role="switch"
             aria-checked={settings.enabled}
-            aria-label="Enable daily meal notification"
+            aria-label="Enable to-buy reminder"
             disabled={!supported || busy}
             onClick={() => void toggleEnabled()}
             className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${
@@ -225,7 +252,7 @@ export function DailyNotificationSection() {
 
         <label className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Notify at
+            Remind at
           </span>
           <TimePicker value={time} onChange={setTime} />
           <button
@@ -242,6 +269,12 @@ export function DailyNotificationSection() {
           {timeChanged && (
             <span className="ml-2 text-amber-600 dark:text-amber-400">{timeChanged}</span>
           )}
+        </p>
+
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {groceryCount === 0 && supplyCount === 0
+            ? 'Unbought right now: nothing — no reminder will be sent.'
+            : `Unbought right now: ${groceryCount} grocer${groceryCount === 1 ? 'y' : 'ies'} · ${supplyCount} suppl${supplyCount === 1 ? 'y' : 'ies'}.`}
         </p>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -267,6 +300,26 @@ export function DailyNotificationSection() {
             </button>
           )}
         </div>
+
+        {lastLog === null ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            No sends logged yet.
+          </p>
+        ) : lastLog.error ? (
+          <p className="text-xs text-red-600 dark:text-red-400">
+            Last {lastLog.trigger === 'test' ? 'test' : 'reminder'} ·{' '}
+            {formatAttempt(lastLog.attempted_at, settings.timezone)} · failed —{' '}
+            {lastLog.error}
+          </p>
+        ) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Last {lastLog.trigger === 'test' ? 'test' : 'reminder'} ·{' '}
+            {formatAttempt(lastLog.attempted_at, settings.timezone)} · delivered
+            to {lastLog.sent} device{lastLog.sent === 1 ? '' : 's'}
+            {lastLog.expired > 0 &&
+              ` · ${lastLog.expired} expired registration${lastLog.expired === 1 ? '' : 's'} removed`}
+          </p>
+        )}
 
         {error && (
           <p className="text-sm text-red-600 dark:text-red-400">{error}</p>

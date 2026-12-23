@@ -207,7 +207,7 @@ create table if not exists recipe_untracked (
   unique (recipe_id, name, unit)
 );
 
--- Web-push registrations for the daily meal-plan notification. One row per
+-- Web-push registrations for the daily to-buy reminder. One row per
 -- browser device; endpoint is the push service URL and doubles as the PK.
 create table if not exists push_subscriptions (
   endpoint text primary key,
@@ -223,10 +223,13 @@ create table if not exists push_subscriptions (
 -- up even when no send is currently due.
 alter table push_subscriptions add column if not exists last_seen_at timestamptz not null default now();
 
--- Singleton row (id is always true) holding the global daily-notification
+-- Singleton row (id is always true) holding the global daily-reminder
 -- schedule for the household. 'time' is 'HH:MM' local wall-clock in
 -- 'timezone'; last_sent_on guards against double sends per local day and is
--- claimed atomically by claim_daily_push().
+-- stamped by mark_to_buy_sent() only after a delivery actually lands, so a
+-- failed morning is retried by later cron ticks instead of being silently
+-- consumed. last_attempt_at spaces those retries out (see
+-- claim_daily_to_buy()).
 create table if not exists push_settings (
   id boolean primary key default true check (id),
   enabled boolean not null default false,
@@ -235,7 +238,23 @@ create table if not exists push_settings (
   last_sent_on date
 );
 
+alter table push_settings add column if not exists last_attempt_at timestamptz;
+
 insert into push_settings (id) values (true) on conflict (id) do nothing;
+
+-- One row per send attempt by the send-to-buy-push Edge Function (scheduled
+-- reminders and Settings test sends; routine "not due / list empty" skips
+-- are not logged). Exists so a failed delivery is visible — the Settings
+-- section shows the latest row — instead of looking exactly like a
+-- successful one. run_maintenance() prunes rows older than 30 days.
+create table if not exists push_send_log (
+  id bigint generated always as identity primary key,
+  attempted_at timestamptz not null default now(),
+  trigger text not null check (trigger in ('schedule', 'test')),
+  sent integer not null default 0,
+  expired integer not null default 0,
+  error text
+);
 
 -- Curated list of quantity units shown in dropdowns wherever a unit is
 -- chosen (item forms, untracked ingredients). Unit columns elsewhere are
@@ -311,6 +330,7 @@ alter table meal_consumption enable row level security;
 alter table units enable row level security;
 alter table push_subscriptions enable row level security;
 alter table push_settings enable row level security;
+alter table push_send_log enable row level security;
 alter table supply_categories enable row level security;
 alter table supplies enable row level security;
 
@@ -329,6 +349,7 @@ drop policy if exists meal_consumption_all on meal_consumption;
 drop policy if exists units_all on units;
 drop policy if exists push_subscriptions_all on push_subscriptions;
 drop policy if exists push_settings_all on push_settings;
+drop policy if exists push_send_log_all on push_send_log;
 drop policy if exists supply_categories_all on supply_categories;
 drop policy if exists supplies_all on supplies;
 
@@ -347,6 +368,7 @@ create policy meal_consumption_all on meal_consumption for all to anon, authenti
 create policy units_all on units for all to anon, authenticated using (true) with check (true);
 create policy push_subscriptions_all on push_subscriptions for all to anon, authenticated using (true) with check (true);
 create policy push_settings_all on push_settings for all to anon, authenticated using (true) with check (true);
+create policy push_send_log_all on push_send_log for all to anon, authenticated using (true) with check (true);
 create policy supply_categories_all on supply_categories for all to anon, authenticated using (true) with check (true);
 create policy supplies_all on supplies for all to anon, authenticated using (true) with check (true);
 
@@ -575,6 +597,7 @@ declare
   v_stock integer;
   v_subs integer;
   v_items integer;
+  v_push_log integer;
   v_cron integer;
 begin
   -- Soft-deleted stock batches. The client filters them out of every fetch and
@@ -601,6 +624,15 @@ begin
     returning 1
   )
   select count(*) into v_subs from gone;
+
+  -- Push send-log history. 30 days is plenty for the Settings "last send"
+  -- line and for spotting a broken stretch; older rows are dead weight.
+  with gone as (
+    delete from push_send_log
+    where attempted_at < now() - interval '30 days'
+    returning 1
+  )
+  select count(*) into v_push_log from gone;
 
   -- Item names nothing points at any more. Must run after the stock purge
   -- above, or soft-deleted batches keep stale items alive. meal_consumption
@@ -629,6 +661,7 @@ begin
   return jsonb_build_object(
     'stock_entries', v_stock,
     'push_subscriptions', v_subs,
+    'push_send_log', v_push_log,
     'items', v_items,
     'cron_run_details', v_cron
   );
@@ -1040,18 +1073,25 @@ grant execute on function unit_in_use(text) to anon, authenticated;
 grant execute on function create_meal_from_recipe(uuid, integer, text) to anon, authenticated;
 grant execute on function save_meal_to_recipe(uuid) to anon, authenticated;
 
--- Gatekeeper for the daily meal-plan push, called by the send-meal-push Edge
--- Function. Computes "now" in the configured timezone and decides whether a
--- send is due: enabled, local wall-clock time >= the configured time, and not
--- already sent for the local date. On success it atomically claims the day
--- (the UPDATE doubles as the race guard, so overlapping cron invocations can
--- never double-send) and returns { send: true, date, meals } where meals is
--- every meal scheduled for that weekday (Monday=0 index, matching the app's
--- planner) with slot/name/meal_time/people/recipe_url/remarks for
--- notification rendering.
--- p_force bypasses all due-checks (used by the Settings "Send test" button)
--- and does NOT consume the day's claim.
-create or replace function claim_daily_meal_plan(p_force boolean default false)
+-- Gatekeeper for the daily to-buy reminder, called by the send-to-buy-push
+-- Edge Function. Computes "now" in the configured timezone and decides
+-- whether a send is due: enabled, local wall-clock time >= the configured
+-- time, not already sent for the local date, at least one item still
+-- unbought, and — if an earlier attempt today failed — at least 30 minutes
+-- since that attempt. Unlike the meal-plan claim it replaces, a successful
+-- claim does NOT consume the day: it only stamps last_attempt_at (which
+-- doubles as the race guard, so overlapping cron invocations cannot
+-- double-send). The day is consumed by mark_to_buy_sent(), which the Edge
+-- Function calls only after at least one device accepted the push — so a
+-- failed morning is retried by later ticks instead of vanishing silently.
+-- Returns { send: true, date, weekday, groceries, supplies } where
+-- groceries is the To-Buy List grouped exactly as the Groceries tab groups
+-- it (per allowed item, quantities summed, the item's own unit) and
+-- supplies is every supply flagged need = true with its category name.
+-- p_force bypasses all due-checks (used by the Settings "Send test"
+-- button), returns the payload even when both lists are empty, and stamps
+-- nothing.
+create or replace function claim_daily_to_buy(p_force boolean default false)
 returns jsonb
 language plpgsql
 security definer
@@ -1060,74 +1100,122 @@ as $$
 declare
   s record;
   v_local timestamp;
-  v_day integer;
-  v_meals jsonb;
+  v_groceries jsonb;
+  v_supplies jsonb;
 begin
   select * into s from push_settings where id = true;
   if not found then
     return jsonb_build_object('send', false, 'reason', 'no-settings');
   end if;
 
-  if not s.enabled and not coalesce(p_force, false) then
-    return jsonb_build_object('send', false, 'reason', 'disabled');
-  end if;
-
   v_local := now() at time zone s.timezone;
 
   if not coalesce(p_force, false) then
+    if not s.enabled then
+      return jsonb_build_object('send', false, 'reason', 'disabled');
+    end if;
     if to_char(v_local, 'HH24:MI') < s.time then
       return jsonb_build_object('send', false, 'reason', 'not-due');
     end if;
     if s.last_sent_on is not distinct from v_local::date then
       return jsonb_build_object('send', false, 'reason', 'already-sent');
     end if;
-    update push_settings set last_sent_on = v_local::date
-    where id = true and (last_sent_on is distinct from v_local::date);
-    if not found then
-      return jsonb_build_object('send', false, 'reason', 'already-sent');
-    end if;
   end if;
-
-  -- isodow: Mon=1 .. Sun=7 → app's day index: Mon=0 .. Sun=6.
-  v_day := (extract(isodow from v_local)::int + 6) % 7;
 
   select jsonb_agg(
            jsonb_build_object(
-             'name', m.name,
-             'slot', m.slot,
-             'meal_time', m.meal_time,
-             'people', m.people,
-             'recipe_url', m.recipe_url,
-             'remarks', m.remarks
+             'name', g.name,
+             'quantity', g.quantity,
+             'unit', g.unit
            )
-           order by o.ord, m.created_at
+           order by g.name
          )
-  into v_meals
-  from meals m
-  join (values ('breakfast', 0), ('lunch', 1), ('dinner', 2)) as o(slot, ord)
-    on o.slot = m.slot
-  where m.day = v_day;
+  into v_groceries
+  from (
+    select a.name as name, sum(w.quantity) as quantity, a.unit as unit
+    from meal_wishlist w
+    join allowed_items a on a.id = w.allowed_item_id
+    group by a.id, a.name, a.unit
+  ) g;
+
+  select jsonb_agg(
+           jsonb_build_object(
+             'name', sp.name,
+             'brand', sp.brand,
+             'category', c.name
+           )
+           order by c.sort_order, sp.sort_order, sp.name
+         )
+  into v_supplies
+  from supplies sp
+  join supply_categories c on c.id = sp.category_id
+  where sp.need;
+
+  v_groceries := coalesce(v_groceries, '[]'::jsonb);
+  v_supplies := coalesce(v_supplies, '[]'::jsonb);
+
+  if not coalesce(p_force, false) then
+    if v_groceries = '[]'::jsonb and v_supplies = '[]'::jsonb then
+      return jsonb_build_object('send', false, 'reason', 'empty');
+    end if;
+    -- Retry spacing: an attempt earlier today that never reached
+    -- mark_to_buy_sent() blocks re-claims for 30 minutes. The conditional
+    -- UPDATE is also the race guard against overlapping invocations.
+    update push_settings set last_attempt_at = now()
+    where id = true
+      and (last_attempt_at is null
+           or last_attempt_at < now() - interval '30 minutes'
+           or (last_attempt_at at time zone s.timezone)::date
+                is distinct from v_local::date);
+    if not found then
+      return jsonb_build_object('send', false, 'reason', 'retry-wait');
+    end if;
+  end if;
 
   return jsonb_build_object(
     'send', true,
     'date', to_char(v_local::date, 'YYYY-MM-DD'),
     'weekday', trim(to_char(v_local, 'Day')),
-    'meals', coalesce(v_meals, '[]'::jsonb)
+    'groceries', v_groceries,
+    'supplies', v_supplies
   );
 end;
 $$;
 
-grant execute on function claim_daily_meal_plan(boolean) to anon, authenticated;
+grant execute on function claim_daily_to_buy(boolean) to anon, authenticated;
+
+-- Stamps the day as sent, in the configured timezone. Called by the
+-- send-to-buy-push Edge Function only after at least one device accepted
+-- the push (never for test sends). Kept separate from the claim so a
+-- delivery failure leaves the day unclaimed and later cron ticks retry.
+create or replace function mark_to_buy_sent()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update push_settings
+  set last_sent_on = (now() at time zone timezone)::date
+  where id = true;
+end;
+$$;
+
+grant execute on function mark_to_buy_sent() to anon, authenticated;
+
+-- The meal-plan claim this feature replaces; dropped so nothing can call
+-- the old semantics (claim-before-send) by accident.
+drop function if exists claim_daily_meal_plan(boolean);
 
 -- ── Daily push trigger (pg_cron + pg_net) ──────────────────────────────────
 -- pg_cron cannot be created from the SQL editor on Supabase: enable it first
 -- under Dashboard → Database → Extensions, then run this file. pg_net can be
--- created here. The job wakes the send-meal-push Edge Function every 15
--- minutes; claim_daily_meal_plan() decides (in the configured timezone) when
--- a notification is actually due, so cron's UTC schedule is irrelevant.
+-- created here. The job wakes the send-to-buy-push Edge Function every 15
+-- minutes; claim_daily_to_buy() decides (in the configured timezone) when
+-- a reminder is actually due, so cron's UTC schedule is irrelevant.
 --
 -- Setup:
---   1. Deploy the Edge Function (supabase functions deploy send-meal-push)
+--   1. Deploy the Edge Function (supabase functions deploy send-to-buy-push)
 --      and set its secrets: the two VAPID keys + PUSH_ALLOWED_KEY (set it to
 --      your publishable key, the same value you paste into the header below).
 --   2. Replace <YOUR-PUBLISHABLE-KEY> with your publishable key and run this.
@@ -1137,14 +1225,14 @@ create extension if not exists pg_net;
 
 select cron.unschedule(jobid)
 from cron.job
-where jobname = 'daily-meal-push';
+where jobname in ('daily-meal-push', 'daily-to-buy-push');
 
 select cron.schedule(
-  'daily-meal-push',
+  'daily-to-buy-push',
   '*/15 * * * *',
   $$
   select net.http_post(
-    url := 'https://bmrvunvwvdiirnjokkmg.supabase.co/functions/v1/send-meal-push',
+    url := 'https://bmrvunvwvdiirnjokkmg.supabase.co/functions/v1/send-to-buy-push',
     headers := jsonb_build_object(
       'content-type', 'application/json',
       'authorization', 'Bearer sb_publishable_jIf_K4QGThRcNyU5x4ncTQ_jefuhX_f'
