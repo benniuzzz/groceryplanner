@@ -1238,7 +1238,7 @@ select cron.schedule(
       'authorization', 'Bearer sb_publishable_jIf_K4QGThRcNyU5x4ncTQ_jefuhX_f'
     ),
     body := '{}'::jsonb,
-    timeout_millis := 10000
+    timeout_milliseconds := 10000
   );
   $$
 );
