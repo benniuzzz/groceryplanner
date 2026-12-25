@@ -23,8 +23,8 @@ function formatAttempt(iso: string, timezone: string): string {
   }
 }
 
-export function ToBuyReminderSection() {
-  const { run, wishlist, supplies } = useAppData()
+export function SuppliesReminderSection() {
+  const { run, supplies } = useAppData()
   const [settings, setSettings] = useState<PushSettings | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
@@ -108,8 +108,8 @@ export function ToBuyReminderSection() {
       if (ok) {
         setNotice(
           next
-            ? `To-buy reminder on. This device is registered; other devices need to enable it too.`
-            : 'To-buy reminder off. This device was unregistered.',
+            ? `Supplies reminder on. This device is registered; other devices need to enable it too.`
+            : 'Supplies reminder off. This device was unregistered.',
         )
         await reload()
       }
@@ -162,7 +162,7 @@ export function ToBuyReminderSection() {
         })
       })
       if (ok) {
-        setNotice('All devices unregistered and the to-buy reminder switched off.')
+        setNotice('All devices unregistered and the supplies reminder switched off.')
         await reload()
       }
     } catch (e) {
@@ -178,15 +178,14 @@ export function ToBuyReminderSection() {
     : null
 
   // What the reminder would list right now, counted the same way the push
-  // itself counts: groceries grouped per item, supplies flagged as needed.
-  const groceryCount = new Set(wishlist.map((w) => w.allowed_item_id)).size
+  // itself counts: supplies flagged as needed.
   const supplyCount = supplies.filter((s) => s.need).length
 
   if (loadError) {
     return (
       <section className="animate-fade-up">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          To-buy reminder
+          Supplies reminder
         </h2>
         <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
           {loadError} Run the updated supabase/schema.sql to create the
@@ -206,8 +205,8 @@ export function ToBuyReminderSection() {
       style={{ animationDelay: '200ms' }}
     >
       <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-        To-buy reminder
-        <InfoTooltip text="Every day at the chosen time, registered phones get a push listing what's still to buy — groceries from the To-Buy List and supplies marked as needed. Nothing is sent when the list is empty; if items are added later that day, the reminder fires then instead." />
+        Supplies reminder
+        <InfoTooltip text="Every day at the chosen time, registered phones get a push listing the supplies still on the shopping list — the ones marked as needed. Nothing is sent when the list is empty; if items are added later that day, the reminder fires then instead." />
       </h2>
 
       {!supported && (
@@ -224,7 +223,7 @@ export function ToBuyReminderSection() {
             type="button"
             role="switch"
             aria-checked={settings.enabled}
-            aria-label="Enable to-buy reminder"
+            aria-label="Enable supplies reminder"
             disabled={!supported || busy}
             onClick={() => void toggleEnabled()}
             className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${
@@ -272,9 +271,9 @@ export function ToBuyReminderSection() {
         </p>
 
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          {groceryCount === 0 && supplyCount === 0
-            ? 'Unbought right now: nothing — no reminder will be sent.'
-            : `Unbought right now: ${groceryCount} grocer${groceryCount === 1 ? 'y' : 'ies'} · ${supplyCount} suppl${supplyCount === 1 ? 'y' : 'ies'}.`}
+          {supplyCount === 0
+            ? 'On the list right now: nothing — no reminder will be sent.'
+            : `On the list right now: ${supplyCount} suppl${supplyCount === 1 ? 'y' : 'ies'}.`}
         </p>
 
         <div className="flex flex-wrap items-center gap-3">

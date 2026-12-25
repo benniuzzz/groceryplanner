@@ -60,7 +60,7 @@ The notification feature needs the `send-to-buy-push` Edge Function and VAPID ke
    ```
 3. Set `VITE_VAPID_PUBLIC_KEY` in the app's env (`.env.local` / `.env.production`) to the same public key.
 4. The `daily-to-buy-push` pg_cron job installed by `schema.sql` wakes the function every 15 minutes. In your own project, replace the function URL and publishable key embedded in that job's `net.http_post` call (bottom of `schema.sql`) with your own values, then re-run the file.
-5. Enable notifications in the app: Settings → to-buy reminder toggle. Use "Send test" to verify delivery without waiting for the schedule.
+5. Enable notifications in the app: Settings → supplies reminder toggle. Use "Send test" to verify delivery without waiting for the schedule.
 
 ## Scripts
 

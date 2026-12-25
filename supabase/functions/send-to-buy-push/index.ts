@@ -1,10 +1,10 @@
-// Send the daily to-buy reminder web push to every registered device.
+// Send the daily supplies reminder web push to every registered device.
 //
 // Triggered every 15 minutes by the pg_cron job installed via
 // supabase/schema.sql; claim_daily_to_buy() decides inside this function
 // whether a send is actually due (timezone-aware, once per day, only while
-// something is unbought). The Settings view's "Send test" button calls the
-// same endpoint with { force: true }.
+// at least one supply is still flagged as needed). The Settings view's
+// "Send test" button calls the same endpoint with { force: true }.
 //
 // Reliability contract (the meal-plan version this replaces got all three
 // wrong): sends go out at high urgency with a 12-hour TTL so the push can
@@ -22,12 +22,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
-interface GroceryItem {
-  name: string
-  quantity: number
-  unit: string
-}
-
 interface SupplyItem {
   name: string
   brand: string | null
@@ -39,7 +33,6 @@ interface ClaimResult {
   reason?: string
   date?: string
   weekday?: string
-  groceries?: GroceryItem[]
   supplies?: SupplyItem[]
 }
 
@@ -52,50 +45,33 @@ const MONTHS = [
 // summarised as "+N more" — the full list is one tap away in the app.
 const MAX_ITEM_LINES = 10
 
-function formatQuantity(qty: number): string {
-  return Number.isInteger(qty) ? String(qty) : String(Math.round(qty * 100) / 100)
-}
-
 function buildBody(
   claim: ClaimResult,
   force: boolean,
 ): { title: string; body: string } {
   const [y, m, d] = (claim.date ?? '').split('-').map(Number)
   const month = MONTHS[(m ?? 1) - 1] ?? ''
-  const title = `To buy \u00B7 ${claim.weekday ?? ''} ${d} ${month}`
+  const title = `Supplies \u00B7 ${claim.weekday ?? ''} ${d} ${month}`
   void y
 
-  const groceries = claim.groceries ?? []
   const supplies = claim.supplies ?? []
-  if (groceries.length === 0 && supplies.length === 0) {
+  if (supplies.length === 0) {
     return {
       title,
       body: force
-        ? 'Test notification \u2014 nothing is on your to-buy list right now.'
+        ? 'Test notification \u2014 nothing is on your supplies shopping list right now.'
         : 'Nothing to buy.',
     }
   }
 
   const lines: string[] = []
   let shown = 0
-  const total = groceries.length + supplies.length
-  if (groceries.length > 0) {
-    lines.push(`Groceries (${groceries.length})`)
-    for (const g of groceries) {
-      if (shown >= MAX_ITEM_LINES) break
-      lines.push(`\u2022 ${g.name} \u2014 ${formatQuantity(g.quantity)} ${g.unit}`)
-      shown += 1
-    }
+  for (const s of supplies) {
+    if (shown >= MAX_ITEM_LINES) break
+    lines.push(`\u2022 ${s.name}${s.brand ? ` (${s.brand})` : ''}`)
+    shown += 1
   }
-  if (supplies.length > 0) {
-    lines.push(`Supplies (${supplies.length})`)
-    for (const s of supplies) {
-      if (shown >= MAX_ITEM_LINES) break
-      lines.push(`\u2022 ${s.name}${s.brand ? ` (${s.brand})` : ''}`)
-      shown += 1
-    }
-  }
-  if (total > shown) lines.push(`+${total - shown} more`)
+  if (supplies.length > shown) lines.push(`+${supplies.length - shown} more`)
 
   return { title, body: lines.join('\n') }
 }

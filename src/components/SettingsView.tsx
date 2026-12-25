@@ -4,7 +4,7 @@ import { useAppData } from '../hooks/useAppData'
 import { btnIconDanger, btnPrimary, btnSecondary, enterStagger, inputCls } from './ui'
 import { lock } from '../lib/pin'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
-import { ToBuyReminderSection } from './ToBuyReminderSection'
+import { SuppliesReminderSection } from './SuppliesReminderSection'
 import { StorageCleanupSection } from './StorageCleanupSection'
 import { InfoTooltip } from './InfoTooltip'
 import { UnitSelect } from './UnitSelect'
@@ -345,7 +345,7 @@ export function SettingsView() {
 
       <SupplyCategoriesSection />
 
-      <ToBuyReminderSection />
+      <SuppliesReminderSection />
 
       <StorageCleanupSection />
 

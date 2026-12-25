@@ -44,12 +44,12 @@ precacheAndRoute(self.__WB_MANIFEST)
 self.skipWaiting()
 clientsClaim()
 
-const TO_BUY_URL = new URL('./?tab=groceries', self.location.href).href
+const SUPPLIES_URL = new URL('./?tab=supplies', self.location.href).href
 const ICON_URL = new URL('./pwa-192x192.png', self.location.href).href
 
 self.addEventListener('push', (event) => {
   let title = 'Grocery Planner'
-  let body = 'Tap to see what\u2019s still to buy.'
+  let body = 'Tap to see which supplies are still to buy.'
   try {
     const payload = event.data?.json() as
       | { title?: string; body?: string }
@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
       icon: ICON_URL,
       badge: ICON_URL,
       tag: 'daily-to-buy',
-      data: { url: TO_BUY_URL },
+      data: { url: SUPPLIES_URL },
     }),
   )
 })
@@ -73,7 +73,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url =
-    (event.notification.data as { url?: string } | undefined)?.url ?? TO_BUY_URL
+    (event.notification.data as { url?: string } | undefined)?.url ?? SUPPLIES_URL
   event.waitUntil(
     (async () => {
       const clients = await self.clients.matchAll({

@@ -1073,23 +1073,23 @@ grant execute on function unit_in_use(text) to anon, authenticated;
 grant execute on function create_meal_from_recipe(uuid, integer, text) to anon, authenticated;
 grant execute on function save_meal_to_recipe(uuid) to anon, authenticated;
 
--- Gatekeeper for the daily to-buy reminder, called by the send-to-buy-push
+-- Gatekeeper for the daily supplies reminder, called by the send-to-buy-push
 -- Edge Function. Computes "now" in the configured timezone and decides
 -- whether a send is due: enabled, local wall-clock time >= the configured
--- time, not already sent for the local date, at least one item still
--- unbought, and — if an earlier attempt today failed — at least 30 minutes
--- since that attempt. Unlike the meal-plan claim it replaces, a successful
--- claim does NOT consume the day: it only stamps last_attempt_at (which
--- doubles as the race guard, so overlapping cron invocations cannot
+-- time, not already sent for the local date, at least one supply still
+-- flagged as needed, and — if an earlier attempt today failed — at least
+-- 30 minutes since that attempt. Unlike the meal-plan claim it replaces, a
+-- successful claim does NOT consume the day: it only stamps last_attempt_at
+-- (which doubles as the race guard, so overlapping cron invocations cannot
 -- double-send). The day is consumed by mark_to_buy_sent(), which the Edge
 -- Function calls only after at least one device accepted the push — so a
 -- failed morning is retried by later ticks instead of vanishing silently.
--- Returns { send: true, date, weekday, groceries, supplies } where
--- groceries is the To-Buy List grouped exactly as the Groceries tab groups
--- it (per allowed item, quantities summed, the item's own unit) and
--- supplies is every supply flagged need = true with its category name.
+-- Returns { send: true, date, weekday, supplies } where supplies is every
+-- supply flagged need = true with its category name. (The reminder used to
+-- include the groceries To-Buy List as well; it is supplies-only now, so an
+-- empty supplies list means no send, whatever the To-Buy List holds.)
 -- p_force bypasses all due-checks (used by the Settings "Send test"
--- button), returns the payload even when both lists are empty, and stamps
+-- button), returns the payload even when the list is empty, and stamps
 -- nothing.
 create or replace function claim_daily_to_buy(p_force boolean default false)
 returns jsonb
@@ -1100,7 +1100,6 @@ as $$
 declare
   s record;
   v_local timestamp;
-  v_groceries jsonb;
   v_supplies jsonb;
 begin
   select * into s from push_settings where id = true;
@@ -1124,22 +1123,6 @@ begin
 
   select jsonb_agg(
            jsonb_build_object(
-             'name', g.name,
-             'quantity', g.quantity,
-             'unit', g.unit
-           )
-           order by g.name
-         )
-  into v_groceries
-  from (
-    select a.name as name, sum(w.quantity) as quantity, a.unit as unit
-    from meal_wishlist w
-    join allowed_items a on a.id = w.allowed_item_id
-    group by a.id, a.name, a.unit
-  ) g;
-
-  select jsonb_agg(
-           jsonb_build_object(
              'name', sp.name,
              'brand', sp.brand,
              'category', c.name
@@ -1151,11 +1134,10 @@ begin
   join supply_categories c on c.id = sp.category_id
   where sp.need;
 
-  v_groceries := coalesce(v_groceries, '[]'::jsonb);
   v_supplies := coalesce(v_supplies, '[]'::jsonb);
 
   if not coalesce(p_force, false) then
-    if v_groceries = '[]'::jsonb and v_supplies = '[]'::jsonb then
+    if v_supplies = '[]'::jsonb then
       return jsonb_build_object('send', false, 'reason', 'empty');
     end if;
     -- Retry spacing: an attempt earlier today that never reached
@@ -1176,7 +1158,6 @@ begin
     'send', true,
     'date', to_char(v_local::date, 'YYYY-MM-DD'),
     'weekday', trim(to_char(v_local, 'Day')),
-    'groceries', v_groceries,
     'supplies', v_supplies
   );
 end;
