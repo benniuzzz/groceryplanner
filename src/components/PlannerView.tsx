@@ -224,9 +224,6 @@ export function PlannerView({ showToday, onToggleToday }: {
                           )
                         }
                       }}
-                      onRename={(name) =>
-                        run(() => api.updateMeal(meal.id, { name }))
-                      }
                     />
                   ))}
                   {isAdding ? (

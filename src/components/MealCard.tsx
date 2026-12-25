@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import type { DragEvent, MouseEvent, PointerEvent } from 'react'
 import type { Meal } from '../lib/types'
 import { mealDetailsLabel } from '../lib/utils'
-import { inputCls } from './ui'
 import { mealPhotoUrl } from '../lib/api'
 
 export function MealCard({
@@ -21,7 +20,6 @@ export function MealCard({
   onDragEnd,
   onToggleCook,
   onDelete,
-  onRename,
 }: {
   meal: Meal
   allocationCount: number
@@ -38,10 +36,7 @@ export function MealCard({
   onDragEnd?: () => void
   onToggleCook: () => Promise<boolean>
   onDelete: () => void
-  onRename: (name: string) => Promise<boolean>
 }) {
-  const [editing, setEditing] = useState(false)
-  const [editName, setEditName] = useState('')
   const [toggling, setToggling] = useState(false)
   const details = mealDetailsLabel(meal)
 
@@ -96,11 +91,6 @@ export function MealCard({
     onDragStart?.()
   }
 
-  const startRename = () => {
-    setEditName(meal.name)
-    setEditing(true)
-  }
-
   // cook_meal is now idempotent in the database, but without this guard a
   // double-click still fires a pointless second round trip and a full refresh
   // while the first one is in flight.
@@ -115,19 +105,9 @@ export function MealCard({
     }
   }
 
-  const submitRename = async () => {
-    const name = editName.trim()
-    if (!name || name === meal.name) {
-      setEditing(false)
-      return
-    }
-    const ok = await onRename(name)
-    if (ok) setEditing(false)
-  }
-
   return (
     <div
-      draggable={!editing}
+      draggable
       onDragStart={handleDragStart}
       onDragEnd={() => onDragEnd?.()}
       onPointerDown={handlePointerDown}
@@ -135,9 +115,7 @@ export function MealCard({
       onPointerUp={clearHold}
       onPointerCancel={clearHold}
       onClickCapture={handleClickCapture}
-      onContextMenu={(e) => {
-        if (!editing) e.preventDefault()
-      }}
+      onContextMenu={(e) => e.preventDefault()}
       onClick={onSelect}
       className={`relative cursor-pointer rounded-lg border p-2 text-left text-sm shadow-sm transition-colors select-none [-webkit-touch-callout:none] ${
         meal.cooked
@@ -151,44 +129,20 @@ export function MealCard({
           : ''
       }`}
     >
-      {editing ? (
-        <input
-          autoFocus
-          className={`${inputCls} w-full min-w-0 px-2 py-1 select-text`}
-          value={editName}
-          onClick={(e) => e.stopPropagation()}
-          onChange={(e) => setEditName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void submitRename()
-            if (e.key === 'Escape') setEditing(false)
-          }}
-        />
-      ) : (
-        <div className="flex items-center gap-1">
-          {meal.photo_path && (
-            <img
-              src={mealPhotoUrl(meal.photo_path)}
-              loading="lazy"
-              draggable={false}
-              alt=""
-              className="mr-1 size-9 shrink-0 rounded-lg object-cover"
-            />
-          )}
-          <div className={`min-w-0 truncate font-semibold ${meal.cooked ? 'line-through' : 'text-slate-800 dark:text-slate-100'}`}>
-            {meal.name}
-          </div>
-          <button
-            className="ml-auto shrink-0 text-xs text-muted hover:text-accent"
-            onClick={(e) => {
-              e.stopPropagation()
-              startRename()
-            }}
-            title="Rename meal"
-          >
-            &#x270E;
-          </button>
+      <div className="flex items-center gap-1">
+        {meal.photo_path && (
+          <img
+            src={mealPhotoUrl(meal.photo_path)}
+            loading="lazy"
+            draggable={false}
+            alt=""
+            className="mr-1 size-9 shrink-0 rounded-lg object-cover"
+          />
+        )}
+        <div className={`min-w-0 truncate font-semibold ${meal.cooked ? 'line-through' : 'text-slate-800 dark:text-slate-100'}`}>
+          {meal.name}
         </div>
-      )}
+      </div>
       {(details || meal.recipe_url || meal.remarks) && (
         <div
           className={`mt-0.5 flex items-center gap-1.5 text-[11px] ${

@@ -45,6 +45,8 @@ export function AllocationModal({
   const [unError, setUnError] = useState<string | null>(null)
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
+  const renameCancelledRef = useRef(false)
+  const renameBusyRef = useRef(false)
   const [savedFlash, setSavedFlash] = useState(false)
   const [savingRecipe, setSavingRecipe] = useState(false)
   const savingRecipeRef = useRef(false)
@@ -148,14 +150,39 @@ export function AllocationModal({
     }
   }
 
+  const startRename = () => {
+    renameCancelledRef.current = false
+    setNameDraft(meal.name)
+    setEditingName(true)
+  }
+
+  const cancelRename = () => {
+    // Flag it rather than only closing the field: removing a focused input
+    // can still deliver a blur, and that blur must not commit the edit that
+    // was just cancelled.
+    renameCancelledRef.current = true
+    setEditingName(false)
+  }
+
   const submitRename = async () => {
+    if (renameCancelledRef.current) {
+      renameCancelledRef.current = false
+      setEditingName(false)
+      return
+    }
+    if (renameBusyRef.current) return
     const name = nameDraft.trim()
     if (!name || name === meal.name) {
       setEditingName(false)
       return
     }
-    const ok = await onRename(name)
-    if (ok) setEditingName(false)
+    renameBusyRef.current = true
+    try {
+      const ok = await onRename(name)
+      if (ok) setEditingName(false)
+    } finally {
+      renameBusyRef.current = false
+    }
   }
 
   const snapshotToRecipe = async () => {
@@ -250,14 +277,22 @@ export function AllocationModal({
                 className={`${inputCls} w-full px-2 py-1 text-lg font-semibold`}
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={() => void submitRename()}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void submitRename()
-                  if (e.key === 'Escape') setEditingName(false)
+                  if (e.key === 'Escape') cancelRename()
                 }}
               />
             ) : (
               <div className="flex items-center gap-1.5">
-                <h3 className="min-w-0 truncate text-lg font-semibold text-slate-900 dark:text-slate-100">{meal.name}</h3>
+                <h3
+                  className="-mx-1 min-w-0 cursor-text truncate rounded px-1 text-lg font-semibold text-slate-900 hover:bg-soft dark:text-slate-100"
+                  onClick={startRename}
+                  title="Click to rename"
+                >
+                  {meal.name}
+                </h3>
                 <InfoTooltip
                   text={
                     meal.cooked
@@ -281,16 +316,6 @@ export function AllocationModal({
                     Saved
                   </span>
                 )}
-                <button
-                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-soft hover:text-emerald-600 dark:hover:text-emerald-400"
-                  onClick={() => {
-                    setNameDraft(meal.name)
-                    setEditingName(true)
-                  }}
-                  title="Rename meal"
-                >
-                  &#x270E;
-                </button>
               </div>
             )}
           </div>
