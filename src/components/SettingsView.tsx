@@ -413,7 +413,7 @@ function SupplyCategoriesSection() {
     <section className="animate-fade-up" style={{ animationDelay: '150ms' }}>
       <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
         Supply categories
-        <InfoTooltip text="The groups on the Supplies page. Supplies themselves are added and edited from the pencil icon in each category on that page." />
+        <InfoTooltip text="The groups on the Supplies page. Supplies themselves are added and edited on that page." />
       </h2>
 
       <div className="mt-4 flex flex-wrap items-end gap-2">

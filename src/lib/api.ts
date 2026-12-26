@@ -756,15 +756,29 @@ export async function deleteSupplyCategory(
   await deleteSupplyPhotos(photoPaths)
 }
 
+// Returns the new row's id so the caller can attach a photo to it (photo
+// uploads are keyed by item id). Brand/link ride along in the insert so an
+// item can be created fully formed from the add dialog.
 export async function addSupply(
   categoryId: string,
   name: string,
   sortOrder: number,
-): Promise<void> {
-  const { error } = await supabase
+  details?: { brand?: string | null; link?: string | null },
+): Promise<string> {
+  const { data, error } = await supabase
     .from('supplies')
-    .insert({ category_id: categoryId, name, sort_order: sortOrder, need: false })
+    .insert({
+      category_id: categoryId,
+      name,
+      sort_order: sortOrder,
+      need: false,
+      brand: details?.brand ?? null,
+      link: details?.link ?? null,
+    })
+    .select('id')
+    .single()
   if (error) throw error
+  return (data as { id: string }).id
 }
 
 export interface SupplyPatch {
@@ -773,15 +787,19 @@ export interface SupplyPatch {
   brand?: string | null
   link?: string | null
   photoPath?: string | null
+  categoryId?: string
+  sortOrder?: number
 }
 
 export async function updateSupply(id: string, patch: SupplyPatch): Promise<void> {
-  const update: Record<string, string | boolean | null> = {}
+  const update: Record<string, string | boolean | number | null> = {}
   if (patch.name !== undefined) update.name = patch.name
   if (patch.need !== undefined) update.need = patch.need
   if (patch.brand !== undefined) update.brand = patch.brand
   if (patch.link !== undefined) update.link = patch.link
   if (patch.photoPath !== undefined) update.photo_path = patch.photoPath
+  if (patch.categoryId !== undefined) update.category_id = patch.categoryId
+  if (patch.sortOrder !== undefined) update.sort_order = patch.sortOrder
   const { error } = await supabase.from('supplies').update(update).eq('id', id)
   if (error) throw error
 }
