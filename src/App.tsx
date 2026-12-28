@@ -10,6 +10,7 @@ import { RecipesView } from './components/RecipesView'
 import { SettingsView } from './components/SettingsView'
 import { SuppliesView } from './components/SuppliesView'
 import { PinGate } from './components/PinGate'
+import { TabSkeleton } from './components/Skeletons'
 import { TopBar, type Tab } from './components/nav'
 
 export default function App() {
@@ -68,9 +69,11 @@ function Shell() {
           </div>
         )}
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
+          <div key={`loading-${tab}`} className="animate-view-in">
+            <TabSkeleton tab={tab} />
+          </div>
         ) : (
-          <>
+          <div key={tab} className="animate-view-in">
             {tab === 'groceries' && (
               <GroceriesView onOpenSettings={() => selectTab('settings')} />
             )}
@@ -78,7 +81,7 @@ function Shell() {
             {tab === 'recipes' && <RecipesView />}
             {tab === 'supplies' && <SuppliesView />}
             {tab === 'settings' && <SettingsView />}
-          </>
+          </div>
         )}
       </main>
     </div>
