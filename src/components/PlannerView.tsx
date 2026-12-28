@@ -3,7 +3,7 @@ import { ChevronDown, Plus, CalendarCheck } from 'lucide-react'
 import { SectionHeading } from './nav'
 import * as api from '../lib/api'
 import { computeInventory, sortByExpiryThenName } from '../lib/inventory'
-import { fmtQty } from '../lib/utils'
+import { fmtQty, isSavedToRecipes } from '../lib/utils'
 import {
   SLOTS,
   SLOT_LABELS,
@@ -25,7 +25,7 @@ export function PlannerView({ showToday, onToggleToday }: {
   showToday: boolean
   onToggleToday: () => void
 }) {
-  const { meals, allocations, entries, wishlist, untracked, run } = useAppData()
+  const { meals, allocations, entries, wishlist, untracked, recipes, run } = useAppData()
   const [selectedMealId, setSelectedMealId] = useState<string | null>(null)
   const [addingCell, setAddingCell] = useState<{
     day: number
@@ -186,6 +186,7 @@ export function PlannerView({ showToday, onToggleToday }: {
                     <MealCard
                       key={meal.id}
                       meal={meal}
+                      inRecipes={isSavedToRecipes(meal.name, recipes)}
                       allocationCount={allocationCount(meal.id)}
                       wishlistCount={wishlistCount(meal.id)}
                       untrackedCount={untrackedCount(meal.id)}

@@ -24,6 +24,20 @@ export function formatTime12(hhmm: string): string {
   return `${hour12}:${mStr} ${period}`
 }
 
+// A meal counts as saved to Recipes when a recipe carries the same name
+// (trimmed, case-insensitive). There is no stored link between a meal and the
+// recipe it was snapshot into — save_meal_to_recipe always inserts a new
+// recipe — so the name is the identity both the meal dialog and the week-view
+// cards use for the already-saved indication.
+export function isSavedToRecipes(
+  mealName: string,
+  recipes: { name: string }[],
+): boolean {
+  const target = mealName.trim().toLowerCase()
+  if (!target) return false
+  return recipes.some((r) => r.name.trim().toLowerCase() === target)
+}
+
 export function mealDetailsLabel(meal: {
   meal_time: string | null
   people: number | null

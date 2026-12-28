@@ -6,6 +6,7 @@ import { mealPhotoUrl } from '../lib/api'
 
 export function MealCard({
   meal,
+  inRecipes,
   allocationCount,
   wishlistCount,
   untrackedCount,
@@ -22,6 +23,7 @@ export function MealCard({
   onDelete,
 }: {
   meal: Meal
+  inRecipes?: boolean
   allocationCount: number
   wishlistCount: number
   untrackedCount: number
@@ -142,6 +144,13 @@ export function MealCard({
         <div className={`min-w-0 truncate font-semibold ${meal.cooked ? 'line-through' : 'text-slate-800 dark:text-slate-100'}`}>
           {meal.name}
         </div>
+        {inRecipes && (
+          <span className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Saved in Recipes">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </span>
+        )}
       </div>
       {(details || meal.recipe_url || meal.remarks) && (
         <div

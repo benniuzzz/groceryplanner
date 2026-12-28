@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '../lib/api'
 import { computeInventory, rowKey, sortByExpiryThenName } from '../lib/inventory'
-import { fmtQty } from '../lib/utils'
+import { fmtQty, isSavedToRecipes } from '../lib/utils'
 import { type Meal } from '../lib/types'
 import { useAppData } from '../hooks/useAppData'
 import { ItemCombobox } from './ItemCombobox'
@@ -32,7 +32,7 @@ export function AllocationModal({
   onRename: (name: string) => Promise<boolean>
   onClose: () => void
 }) {
-  const { entries, allocations, meals, wishlist, untracked, allowedItems, units, run } = useAppData()
+  const { entries, allocations, meals, wishlist, untracked, allowedItems, units, recipes, run } = useAppData()
   const [selectedKey, setSelectedKey] = useState('')
   const [qty, setQty] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +47,6 @@ export function AllocationModal({
   const [nameDraft, setNameDraft] = useState('')
   const renameCancelledRef = useRef(false)
   const renameBusyRef = useRef(false)
-  const [savedFlash, setSavedFlash] = useState(false)
   const [savingRecipe, setSavingRecipe] = useState(false)
   const savingRecipeRef = useRef(false)
   const [timeDraft, setTimeDraft] = useState(meal.meal_time ?? '')
@@ -185,19 +184,17 @@ export function AllocationModal({
     }
   }
 
+  const alreadySaved = isSavedToRecipes(meal.name, recipes)
+
   const snapshotToRecipe = async () => {
     if (savingRecipeRef.current) return
     savingRecipeRef.current = true
     setSavingRecipe(true)
-    const ok = await run(async () => {
+    await run(async () => {
       await api.saveMealToRecipe(meal)
     })
     savingRecipeRef.current = false
     setSavingRecipe(false)
-    if (ok) {
-      setSavedFlash(true)
-      window.setTimeout(() => setSavedFlash(false), 2500)
-    }
   }
 
   const changeTime = (v: string | null) => {
@@ -301,17 +298,25 @@ export function AllocationModal({
                   }
                 />
                 <button
-                  className="shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-soft hover:text-emerald-600 disabled:opacity-50 dark:hover:text-emerald-400"
-                  disabled={savingRecipe}
+                  className={
+                    alreadySaved
+                      ? 'shrink-0 cursor-default rounded px-1 py-0.5 text-sm text-emerald-600 dark:text-emerald-400'
+                      : 'shrink-0 rounded px-1 py-0.5 text-sm text-slate-400 hover:bg-soft hover:text-emerald-600 disabled:opacity-50 dark:hover:text-emerald-400'
+                  }
+                  disabled={savingRecipe || alreadySaved}
                   onClick={() => void snapshotToRecipe()}
-                  title="Save to Recipes (reusable, without time and headcount)"
-                  aria-label="Save to Recipes"
+                  title={
+                    alreadySaved
+                      ? 'Already saved in Recipes'
+                      : 'Save to Recipes (reusable, without time and headcount)'
+                  }
+                  aria-label={alreadySaved ? 'Already saved in Recipes' : 'Save to Recipes'}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill={alreadySaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
                     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                   </svg>
                 </button>
-                {savedFlash && (
+                {alreadySaved && (
                   <span className="shrink-0 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                     Saved
                   </span>
