@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isSupabaseConfigured } from './lib/supabase'
 import { ensureDeviceSubscription } from './lib/push'
 import { AppDataProvider } from './hooks/AppDataProvider'
-import { useRubberBand } from './hooks/useRubberBand'
 import { useAppData } from './hooks/useAppData'
 import { GroceriesView } from './components/GroceriesView'
 import { PlannerView } from './components/PlannerView'
@@ -38,8 +37,6 @@ function Shell() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [showToday, setShowToday] = useState(true)
   const { loading, error } = useAppData()
-  const shellRef = useRef<HTMLDivElement>(null)
-  useRubberBand(shellRef)
 
   useEffect(() => {
     if (window.location.search) {
@@ -54,7 +51,7 @@ function Shell() {
   }
 
   return (
-    <div ref={shellRef} className="min-h-screen bg-page text-ink">
+    <div className="min-h-screen bg-page text-ink">
       <TopBar active={tab} onSelect={selectTab} />
       <main
         id="section-content"
