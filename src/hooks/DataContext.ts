@@ -5,7 +5,6 @@ import type {
   Meal,
   MealUntracked,
   MealWishlist,
-  Purchase,
   Recipe,
   StockEntry,
   Supply,
@@ -17,7 +16,6 @@ export interface AppData {
   allowedItems: AllowedItem[]
   units: Unit[]
   entries: StockEntry[]
-  purchases: Purchase[]
   meals: Meal[]
   allocations: Allocation[]
   wishlist: MealWishlist[]

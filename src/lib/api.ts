@@ -170,11 +170,32 @@ export async function fetchStockEntries(): Promise<StockEntry[]> {
   return data as StockEntry[]
 }
 
-export async function fetchPurchases(): Promise<Purchase[]> {
-  const { data, error } = await supabase
+export interface PurchaseCursor {
+  purchasedAt: string
+  id: string
+}
+
+// Purchase history is deliberately NOT part of the app's initial data load:
+// it grows forever, so the history panel pages it in on demand (see
+// usePurchaseHistory). Pages are keyset-paginated on (purchased_at, id) —
+// one buy writes several rows with the same purchased_at, so a cursor on
+// purchased_at alone would skip or repeat rows at a page boundary.
+export async function fetchPurchasesPage(
+  cursor: PurchaseCursor | null,
+  limit: number,
+): Promise<Purchase[]> {
+  let query = supabase
     .from('purchases')
     .select('*')
     .order('purchased_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(limit)
+  if (cursor) {
+    query = query.or(
+      `purchased_at.lt.${cursor.purchasedAt},and(purchased_at.eq.${cursor.purchasedAt},id.lt.${cursor.id})`,
+    )
+  }
+  const { data, error } = await query
   if (error) throw error
   return data as Purchase[]
 }
@@ -257,11 +278,6 @@ export async function clearInventory(): Promise<void> {
 
 export async function clearPurchases(): Promise<void> {
   const { error } = await supabase.rpc('clear_purchases')
-  if (error) throw error
-}
-
-export async function purgeOldPurchases(): Promise<void> {
-  const { error } = await supabase.rpc('purge_old_purchases')
   if (error) throw error
 }
 

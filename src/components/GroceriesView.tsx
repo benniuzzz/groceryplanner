@@ -5,11 +5,13 @@ import { formatDate, formatDateTime } from '../lib/dates'
 import { fmtCost, fmtQty } from '../lib/utils'
 import type { Allocation, AllowedItem, Meal, Purchase, StockEntry } from '../lib/types'
 import { useAppData } from '../hooks/useAppData'
+import { usePurchaseHistory } from '../hooks/usePurchaseHistory'
+import type { PurchaseHistory } from '../hooks/usePurchaseHistory'
 import { ExpiryBadge } from './ExpiryBadge'
 import { AddStockModal } from './AddStockModal'
 import { AddToListModal } from './AddToListModal'
 import { BuyWishlistModal } from './BuyWishlistModal'
-import { ArrowUpDown, CalendarX, Check, ChevronDown, History, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, History, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { IngredientImage } from './IngredientImage'
 import { SectionHeading } from './nav'
 import { btnIconDanger, enterStagger, inputCls } from './ui'
@@ -32,11 +34,11 @@ export function GroceriesView({
     allowedItems,
     entries,
     allocations,
-    purchases,
     wishlist,
     meals,
     run,
   } = useAppData()
+  const history = usePurchaseHistory()
   const [message, setMessage] = useState<string | null>(null)
 
   const itemById = useMemo(() => {
@@ -108,6 +110,9 @@ export function GroceriesView({
       return 'Could not complete the purchase.'
     }
     setMessage('Bought from your to-buy list — added to inventory.')
+    // Purchases are no longer part of the global data load, so refresh the
+    // history panel's own copy (a no-op if it was never opened).
+    history.reload()
     return null
   }
 
@@ -148,7 +153,7 @@ export function GroceriesView({
         />
       </div>
 
-      <PurchaseHistorySection purchases={purchases} run={run} />
+      <PurchaseHistorySection history={history} run={run} />
     </div>
   )
 }
@@ -525,30 +530,31 @@ function InventorySection({
 }
 
 function PurchaseHistorySection({
-  purchases,
+  history,
   run,
 }: {
-  purchases: Purchase[]
+  history: PurchaseHistory
   run: (fn: () => Promise<void>) => Promise<boolean>
 }) {
+  const { rows, phase, loadingMore, hasMore, error } = history
   const groups = useMemo(() => {
     const map = new Map<string, Purchase[]>()
-    for (const p of purchases) {
+    for (const p of rows) {
       const key = formatDateTime(p.purchased_at)
       const list = map.get(key)
       if (list) list.push(p)
       else map.set(key, [p])
     }
     return [...map.entries()]
-  }, [purchases])
-  const oldCount = useMemo(() => {
-    const cutoff = new Date()
-    cutoff.setMonth(cutoff.getMonth() - 6)
-    return purchases.filter((p) => new Date(p.purchased_at) < cutoff).length
-  }, [purchases])
+  }, [rows])
 
   return (
-    <details className="grocery-panel group/history">
+    <details
+      className="grocery-panel group/history"
+      onToggle={(e) => {
+        if (e.currentTarget.open) history.start()
+      }}
+    >
       <summary className="panel-heading list-none [&::-webkit-details-marker]:hidden">
         <h3><History /> Purchase History</h3>
         <ChevronDown size={18} className="text-muted group-open/history:rotate-180" />
@@ -556,23 +562,6 @@ function PurchaseHistorySection({
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 pt-2">
         <p className="text-sm text-muted">Purchases from your To-Buy List</p>
         <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={`${btnIconDanger} disabled:cursor-not-allowed disabled:opacity-40`}
-          title="Purge purchases older than 6 months"
-          disabled={oldCount === 0}
-          onClick={() => {
-            if (
-              confirm(
-                `Purge ${oldCount} purchase ${oldCount === 1 ? 'entry' : 'entries'} older than 6 months? This permanently deletes them from your purchase log.`,
-              )
-            ) {
-              void run(() => api.purgeOldPurchases())
-            }
-          }}
-        >
-          <CalendarX size={16} aria-hidden="true" />
-        </button>
         <button
           type="button"
           className={btnIconDanger}
@@ -583,13 +572,16 @@ function PurchaseHistorySection({
                 'Clear all purchase history? This permanently deletes your purchase log.',
               )
             ) {
-              void run(() => api.clearPurchases())
+              void (async () => {
+                const ok = await run(() => api.clearPurchases())
+                if (ok) history.reload()
+              })()
             }
           }}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
             <path d="M3 6h18" />
-            <path d="M19 6l-1.5 14.1A2 2 0 0 1 15.5 22h-7a2 2 0 0 1-2-1.9L5 6" />
+            <path d="M19 6l-1.5 14.1A2 2 0 0 1 15.5 22h-7a2 2 0 0 1 2-1.9L5 6" />
             <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
             <path d="M10 11v6" />
             <path d="M14 11v6" />
@@ -597,8 +589,31 @@ function PurchaseHistorySection({
         </button>
         </div>
       </div>
-      <div className="max-h-[26rem] space-y-4 overflow-y-auto p-4">
-        {groups.length === 0 && (
+      <div
+        className="max-h-[26rem] space-y-4 overflow-y-auto p-4"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          if (
+            hasMore &&
+            !loadingMore &&
+            el.scrollHeight - el.scrollTop - el.clientHeight < 240
+          ) {
+            history.loadMore()
+          }
+        }}
+      >
+        {phase === 'loading' && (
+          <p className="p-2 text-sm text-slate-400 dark:text-slate-500">
+            Loading purchase history…
+          </p>
+        )}
+        {phase === 'error' && (
+          <p className="rounded-xl border border-dashed border-line p-4 text-sm text-red-500">
+            Couldn't load purchase history{error ? `: ${error}` : ''}. Close
+            and reopen the panel to try again.
+          </p>
+        )}
+        {phase === 'ready' && groups.length === 0 && (
           <p className="rounded-xl border border-dashed border-line p-4 text-sm text-slate-400 dark:text-slate-500">
             No purchases logged yet.
           </p>
@@ -651,6 +666,21 @@ function PurchaseHistorySection({
             </div>
           )
         })}
+        {phase === 'ready' && loadingMore && (
+          <p className="p-1 text-center text-sm text-slate-400 dark:text-slate-500">
+            Loading older purchases…
+          </p>
+        )}
+        {phase === 'ready' && !loadingMore && error && (
+          <p className="p-1 text-center text-sm text-red-500">
+            Couldn't load older purchases: {error}
+          </p>
+        )}
+        {phase === 'ready' && !hasMore && rows.length > 0 && (
+          <p className="p-1 text-center text-xs text-slate-400 dark:text-slate-500">
+            Start of purchase history
+          </p>
+        )}
       </div>
     </details>
   )

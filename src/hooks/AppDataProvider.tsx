@@ -6,7 +6,6 @@ import type {
   Meal,
   MealUntracked,
   MealWishlist,
-  Purchase,
   Recipe,
   StockEntry,
   Supply,
@@ -19,7 +18,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [allowedItems, setAllowedItems] = useState<AllowedItem[]>([])
   const [units, setUnits] = useState<Unit[]>([])
   const [entries, setEntries] = useState<StockEntry[]>([])
-  const [purchases, setPurchases] = useState<Purchase[]>([])
   const [meals, setMeals] = useState<Meal[]>([])
   const [allocations, setAllocations] = useState<Allocation[]>([])
   const [wishlist, setWishlist] = useState<MealWishlist[]>([])
@@ -36,7 +34,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         allowedData,
         unitsData,
         entriesData,
-        purchasesData,
         mealsData,
         allocationsData,
         wishlistData,
@@ -48,7 +45,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         api.fetchAllowedItems(),
         api.fetchUnits(),
         api.fetchStockEntries(),
-        api.fetchPurchases(),
         api.fetchMeals(),
         api.fetchAllocations(),
         api.fetchMealWishlist(),
@@ -60,7 +56,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setAllowedItems(allowedData)
       setUnits(unitsData)
       setEntries(entriesData)
-      setPurchases(purchasesData)
       setMeals(mealsData)
       setAllocations(allocationsData)
       setWishlist(wishlistData)
@@ -96,7 +91,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider
-        value={{ allowedItems, units, entries, purchases, meals, allocations, wishlist, untracked, recipes, supplyCategories, supplies, loading, error, refresh, run }}
+        value={{ allowedItems, units, entries, meals, allocations, wishlist, untracked, recipes, supplyCategories, supplies, loading, error, refresh, run }}
     >
       {children}
     </DataContext.Provider>
