@@ -760,6 +760,19 @@ export async function reorderSupplyCategories(
   }
 }
 
+// Same wholesale rewrite as reorderSupplyCategories, for the items inside
+// one category: the caller passes that category's item ids in their new
+// order and each row's sort_order becomes its index.
+export async function reorderSupplies(orderedIds: string[]): Promise<void> {
+  for (const [index, id] of orderedIds.entries()) {
+    const { error } = await supabase
+      .from('supplies')
+      .update({ sort_order: index })
+      .eq('id', id)
+    if (error) throw error
+  }
+}
+
 // Deleting a category cascades its supply rows away in the database; their
 // photo objects are removed afterwards (rows first, mirroring deleteMeal, so
 // a failed storage call only leaves orphans, never dangling photo_paths).

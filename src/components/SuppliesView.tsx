@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowUpDown,
   Check,
   ChevronDown,
+  ChevronUp,
   ExternalLink,
   Library,
   Pencil,
@@ -27,6 +29,8 @@ import type { Supply, SupplyCategory } from '../lib/types'
 // a list (not chips) where each row expands to show the item's details, with
 // a "bought" button that takes the item off the list again. Categories
 // themselves are configured in Settings (gear icon).
+// Items can be reordered within their category: the category header's
+// reorder toggle swaps the rows' controls for up/down chevrons until Done.
 // Adding and editing supplies happens through one dialog (SupplyItemDialog):
 // the Catalogue's "Add item" button opens it empty, and the pencil icon on
 // each item's row opens it pre-filled for that item. Each item can carry
@@ -299,11 +303,28 @@ function CategoryGroup({
   onToggleExpand: () => void
   onEdit: (item: Supply) => void
 }) {
-  const { supplies } = useAppData()
+  const { supplies, run } = useAppData()
   // Tapping a catalogue thumbnail opens the shared full-screen photo
   // viewer, same as meal and recipe photos.
   const [viewerPhoto, setViewerPhoto] = useState<{ src: string; alt: string } | null>(null)
   const list = supplies.filter((i) => i.category_id === category.id)
+  // Reorder mode (Yancong, 2027-01-01): a toggle in the category header
+  // swaps each row's normal controls for up/down chevrons; Done (or
+  // collapsing the category) leaves the mode. Each move rewrites the
+  // category's sort_order wholesale via api.reorderSupplies.
+  const [reordering, setReordering] = useState(false)
+  useEffect(() => {
+    if (!expanded) setReordering(false)
+  }, [expanded])
+
+  const moveItem = (index: number, dir: -1 | 1) => {
+    const target = index + dir
+    if (target < 0 || target >= list.length) return
+    const ids = list.map((i) => i.id)
+    const [moved] = ids.splice(index, 1)
+    ids.splice(target, 0, moved)
+    void run(() => api.reorderSupplies(ids))
+  }
 
   return (
     <section className={first ? '' : 'border-t border-line'}>
@@ -322,6 +343,33 @@ function CategoryGroup({
           <SprayCan size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <h4 className="truncate text-[15px] font-bold tracking-tight">{category.name}</h4>
         </button>
+        {reordering ? (
+          <button
+            type="button"
+            className="flex shrink-0 items-center gap-1 rounded-lg bg-soft px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-800 dark:text-slate-300 dark:hover:text-slate-100"
+            title="Finish reordering"
+            aria-label={`Finish reordering ${category.name}`}
+            onClick={() => setReordering(false)}
+          >
+            <Check size={13} aria-hidden="true" />
+            Done
+          </button>
+        ) : (
+          list.length >= 2 && (
+            <button
+              type="button"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+              title={`Reorder items in ${category.name}`}
+              aria-label={`Reorder items in ${category.name}`}
+              onClick={() => {
+                if (!expanded) onToggleExpand()
+                setReordering(true)
+              }}
+            >
+              <ArrowUpDown size={15} aria-hidden="true" />
+            </button>
+          )
+        )}
       </div>
 
       {expanded && (
@@ -335,15 +383,19 @@ function CategoryGroup({
           {list.map((item, i) => (
             <li
               key={item.id}
-              className="animate-fade-in flex items-center gap-3 px-4 py-3"
-              style={enterStagger(groupIndex * 4 + i, 25, 12)}
+              className={
+                reordering
+                  ? 'flex items-center gap-3 px-4 py-3'
+                  : 'animate-fade-in flex items-center gap-3 px-4 py-3'
+              }
+              style={reordering ? undefined : enterStagger(groupIndex * 4 + i, 25, 12)}
             >
               <Thumb
                 item={item}
                 sizeCls="size-10"
                 iconSize={17}
                 onView={
-                  item.photo_path
+                  !reordering && item.photo_path
                     ? () =>
                         setViewerPhoto({
                           src: api.supplyPhotoUrl(item.photo_path!),
@@ -358,28 +410,55 @@ function CategoryGroup({
                   <span className="line-clamp-2 text-xs text-muted">{item.brand}</span>
                 )}
               </span>
-              {item.link && (
-                <a
-                  href={item.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-emerald-700 dark:text-slate-500 dark:hover:text-emerald-300"
-                  title={`Open the online listing for ${item.name}`}
-                  aria-label={`Open the online listing for ${item.name}`}
-                >
-                  <ExternalLink size={15} aria-hidden="true" />
-                </a>
+              {reordering ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={i === 0}
+                    className="grid size-8 place-items-center rounded-lg text-slate-500 hover:bg-soft hover:text-slate-700 disabled:cursor-default disabled:text-slate-300 disabled:hover:bg-transparent dark:text-slate-400 dark:hover:text-slate-200 dark:disabled:text-slate-600"
+                    title={`Move ${item.name} up`}
+                    aria-label={`Move ${item.name} up`}
+                    onClick={() => moveItem(i, -1)}
+                  >
+                    <ChevronUp size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={i === list.length - 1}
+                    className="grid size-8 place-items-center rounded-lg text-slate-500 hover:bg-soft hover:text-slate-700 disabled:cursor-default disabled:text-slate-300 disabled:hover:bg-transparent dark:text-slate-400 dark:hover:text-slate-200 dark:disabled:text-slate-600"
+                    title={`Move ${item.name} down`}
+                    aria-label={`Move ${item.name} down`}
+                    onClick={() => moveItem(i, 1)}
+                  >
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button>
+                </span>
+              ) : (
+                <>
+                  {item.link && (
+                    <a
+                      href={item.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-emerald-700 dark:text-slate-500 dark:hover:text-emerald-300"
+                      title={`Open the online listing for ${item.name}`}
+                      aria-label={`Open the online listing for ${item.name}`}
+                    >
+                      <ExternalLink size={15} aria-hidden="true" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                    title={`Edit ${item.name}`}
+                    aria-label={`Edit ${item.name}`}
+                    onClick={() => onEdit(item)}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                  </button>
+                  <AddToListButton item={item} />
+                </>
               )}
-              <button
-                type="button"
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-soft hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
-                title={`Edit ${item.name}`}
-                aria-label={`Edit ${item.name}`}
-                onClick={() => onEdit(item)}
-              >
-                <Pencil size={15} aria-hidden="true" />
-              </button>
-              <AddToListButton item={item} />
             </li>
           ))}
         </ul>
